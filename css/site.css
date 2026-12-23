@@ -264,6 +264,8 @@ form .btn { justify-self: start; }
 footer { background: var(--shadow); color: #fff; padding: 34px var(--gut); display: flex; gap: 20px 60px; justify-content: space-between; align-items: center; font-size: 15px; }
 footer p { max-width: 62em; }
 footer a { flex: none; padding: 10px 0; }
+footer .credit { font-size: 20px; margin-bottom: 8px; }
+footer .credit a { text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-width: 1080px) and (min-width: 821px) { .top nav { gap: 16px; font-size: 15px; } .top { gap: 18px; } .logo img { height: 34px; } }
 @media (max-width: 820px) {
