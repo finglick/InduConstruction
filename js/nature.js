@@ -91,8 +91,7 @@ export function createNature(scene, { small, pal }) {
     spots.push({ x, z, palm: z < SHORE + 5 || (near && Math.random() < 0.22), h: near ? rnd(0.6, 1) : rnd(0.7, 1.35) });
   }
   const leaf = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true, side: THREE.DoubleSide }), bark = new THREE.MeshStandardMaterial({ roughness: 1 });
-  const crownGeo = new THREE.IcosahedronGeometry(0.5, 1);
-  roughen(crownGeo, 0.16);
+  const crownGeo = crownGeometry();
   const round = spots.filter((t) => !t.palm), palms = spots.filter((t) => t.palm);
   const crowns = new THREE.InstancedMesh(crownGeo, leaf, round.length * 3);
   const fronds = new THREE.InstancedMesh(palmGeometry(), leaf, palms.length);
@@ -219,6 +218,12 @@ export function createTrails(scene, { small }) {
       }
     },
   };
+}
+
+export function crownGeometry() {
+  const geo = new THREE.IcosahedronGeometry(0.5, 1);
+  roughen(geo, 0.16);
+  return geo;
 }
 
 function roughen(geo, amount) {

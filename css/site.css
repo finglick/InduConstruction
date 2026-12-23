@@ -60,6 +60,8 @@ button { cursor: pointer; }
 @keyframes drift { to { scale: 1.09; } }
 .backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(78deg, var(--bg) 8%, color-mix(in srgb, var(--bg) 72%, transparent) 42%, color-mix(in srgb, var(--bg) 12%, transparent) 75%), linear-gradient(0deg, var(--bg), transparent 30%), linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, transparent), transparent 18%); }
 [data-theme=light] .bynight, [data-theme=dark] .byday { opacity: 0; }
+[data-theme=light] .backdrop::after { background: linear-gradient(80deg, var(--bg) 14%, rgb(255 255 255 / .8) 34%, transparent 62%), linear-gradient(0deg, var(--bg), transparent 16%), linear-gradient(180deg, rgb(255 255 255 / .85), transparent 22%); }
+.byday { filter: saturate(1.08) contrast(1.08) brightness(1.04); }
 .still .backdrop { display: none; }
 #tower { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .fallback { position: absolute; right: 10%; top: 22%; width: min(38vw, 56vh); }
@@ -76,12 +78,6 @@ button { cursor: pointer; }
 .inline { border: 0; background: none; padding: 0; color: var(--link); font-weight: 640; text-decoration: underline; text-underline-offset: 4px; }
 .tag { position: absolute; left: 0; top: 0; pointer-events: none; background: var(--red); color: #fff; font-weight: 640; font-size: 15px; font-variant-numeric: tabular-nums; padding: 5px 16px 5px 20px; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%); white-space: nowrap; }
 .tag[hidden] { display: none; }
-@media (hover: hover) and (pointer: fine) {
-  .stage::before, .stage::after { content: ''; position: absolute; z-index: 1; pointer-events: none; background: var(--link); opacity: 0; transition: opacity .3s; }
-  .stage::before { left: 0; right: 0; top: var(--my, 50%); height: 1px; }
-  .stage::after { top: 0; bottom: 0; left: var(--mx, 50%); width: 1px; }
-  .stage:hover::before, .stage:hover::after { opacity: .3; }
-}
 
 /* What we build */
 .build { padding: clamp(72px, 11vh, 130px) var(--gut); }
@@ -139,7 +135,6 @@ dd { font-weight: 620; line-height: 1.35; }
 .sizehead p { margin-top: 14px; font-size: 1.15rem; }
 .counts { display: grid; grid-template-columns: max(var(--split, 20%), 330px) 1fr; margin-top: 22px; font-size: 1.1rem; }
 .counts strong { display: block; font-size: clamp(1.5rem, 2.5vw, 2.4rem); font-weight: 780; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.1; }
-.source { margin-top: 40px; font-size: 15px; color: #dbe6ff; }
 
 /* Site film: the logo's red block opens into the full picture */
 .film { height: 260vh; --o: 0; }
@@ -156,9 +151,7 @@ dd { font-weight: 620; line-height: 1.35; }
 .pause:hover { background: var(--red); }
 .pause.quiet { left: auto; right: var(--gut); bottom: 28px; opacity: var(--back); visibility: hidden; }
 [data-theme=dark] .intro.on ~ .quiet { visibility: visible; }
-.stock { position: absolute; right: var(--gut); bottom: 84px; font-size: 15px; color: var(--ink); background: color-mix(in srgb, var(--bg) 78%, transparent); padding: 3px 10px; opacity: var(--back); }
-[data-theme=light] .stock { bottom: 28px; }
-.still .pause, .still .stock { display: none; }
+.still .pause { display: none; }
 .still .film { height: auto; }
 
 /* From ground to handover: the reel runs sideways as the page scrolls */
@@ -180,12 +173,10 @@ dd { font-weight: 620; line-height: 1.35; }
 .still .reel { overflow-x: auto; }
 .still .track { display: none; }
 
-.process .credit { padding: 0 var(--gut); }
 
 /* Client names */
 .clients { padding: 0 0 clamp(72px, 11vh, 130px); }
 .clients h2 { font-size: clamp(1.5rem, 2.4vw, 2.3rem); padding: 0 var(--gut); }
-.clients .credit { padding: 0 var(--gut); }
 .belt { display: flex; overflow: hidden; margin-top: 26px; padding: 22px 0; background: var(--deep); color: #fff; }
 .belt ul { display: flex; flex: none; list-style: none; margin: 0; padding: 0; animation: belt 38s linear infinite; }
 .belt:hover ul { animation-play-state: paused; }
@@ -203,7 +194,6 @@ dd { font-weight: 620; line-height: 1.35; }
   article:hover .shot .real, figure.shot:hover .real { --s: 110px; clip-path: polygon(calc(var(--px) - var(--s)) calc(var(--py) - var(--s) * .55), calc(var(--px) + var(--s)) calc(var(--py) - var(--s) * 1.35), calc(var(--px) + var(--s)) calc(var(--py) + var(--s) * .55), calc(var(--px) - var(--s)) calc(var(--py) + var(--s) * 1.35)); }
 }
 @property --s { syntax: '<length>'; inherits: false; initial-value: 0px; }
-.credit { font-size: 15px; color: var(--soft); margin-top: 16px; }
 
 /* Roles */
 .roles { padding: clamp(72px, 11vh, 130px) var(--gut); }
@@ -226,8 +216,7 @@ article:last-child .shot img { object-position: 50% 8%; }
 .panels svg { width: min(100%, 190px); margin-bottom: auto; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
 .panels .hot { stroke: #fff; fill: var(--red); }
 .panels h3 { font-size: 1.45rem; font-weight: 760; font-stretch: 114%; letter-spacing: -.015em; line-height: 1.1; margin-top: 24px; padding-right: 30px; }
-.panels article div { min-height: 9.6em; margin-top: 12px; max-width: 25em; padding-right: 20px; }
-.eg { margin-top: 10px; font-size: 15px; color: #dbe6ff; }
+.panels article div { min-height: 5.2em; margin-top: 12px; max-width: 25em; padding-right: 20px; }
 html:not(.still) .panels path { stroke-dasharray: 2600; stroke-dashoffset: 2600; }
 html:not(.still) .panels .hot { fill-opacity: 0; }
 html:not(.still) .panels .seen path { stroke-dashoffset: 0; transition: stroke-dashoffset 2.6s ease-out; }
@@ -284,8 +273,7 @@ footer a { flex: none; padding: 10px 0; }
   .note { top: auto; bottom: 34px; translate: none; width: auto; right: var(--gut); min-height: 172px; }
   .note p { font-size: 1.05rem; margin-top: 10px; }
   .note::before { inset: -60px calc(var(--gut) * -1) -40px; background: linear-gradient(transparent, var(--bg) 80px); mask: none; opacity: .92; }
-  .backdrop::after { background: linear-gradient(0deg, var(--bg) 34%, color-mix(in srgb, var(--bg) 25%, transparent) 62%, transparent); }
-  .stock, [data-theme=light] .stock { bottom: 28px; max-width: 150px; padding: 0; background: none; text-align: right; font-size: 13px; line-height: 1.35; }
+  .backdrop::after, [data-theme=light] .backdrop::after { background: linear-gradient(0deg, var(--bg) 34%, color-mix(in srgb, var(--bg) 25%, transparent) 62%, transparent); }
   .pause.quiet { bottom: auto; top: 76px; min-height: 44px; padding: 6px 14px; }
   .buildhead { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .tiles { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 460px 360px 420px; }

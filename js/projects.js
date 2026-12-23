@@ -1,6 +1,8 @@
 // The project model: every listed project as a massing model, all at one scale.
 import * as THREE from '../vendor/three.module.min.js';
 import { skyReflection } from './tower.js';
+import { crownGeometry } from './nature.js';
+import { createPace } from './pace.js';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 const F = 0.34; // one storey
@@ -29,14 +31,15 @@ export const PROJECTS = [
 ];
 
 const THEMES = {
-  light: { plate: 0xffffff, slab: 0xffffff, glass: 0x5f8fe6, line: 0x1d4fbe, sun: 2.1, sky: 2 },
-  dark: { plate: 0x0f2c63, slab: 0xb9c9e6, glass: 0x2a5bc4, line: 0x9dbcff, sun: 1.9, sky: 1.7 },
+  light: { plate: 0xffffff, slab: 0xffffff, glass: 0x5f8fe6, line: 0x1d4fbe, leaf: 0x7fa85a, sun: 2.1, sky: 2 },
+  dark: { plate: 0x0f2c63, slab: 0xb9c9e6, glass: 0x2a5bc4, line: 0x9dbcff, leaf: 0x2f6b58, sun: 1.9, sky: 1.7 },
 };
 
 export function createModel(canvas, { small, still }) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.shadowMap.enabled = !small;
+  renderer.shadowMap.autoUpdate = false; // redrawn only while a project goes up
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 1, 200);
   const sky = new THREE.HemisphereLight(0xffffff, 0x9db4de, 1), sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.position.set(-10, 20, 12);
@@ -70,13 +73,24 @@ export function createModel(canvas, { small, still }) {
   lines.frustumCulled = false;
   scene.add(slabs, bodies, lines);
 
+  // Trees fill whatever part of the plate the project leaves free
+  const spots = Array.from({ length: 130 }, () => { const a = Math.random() * 6.2832, r = 2 + Math.sqrt(Math.random()) * 7.1; return { x: Math.cos(a) * r, z: Math.sin(a) * r, h: 0.45 + Math.random() * 0.5, turn: Math.random() * 6 }; });
+  const leafMat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+  const trees = new THREE.InstancedMesh(crownGeometry(), leafMat, spots.length);
+  trees.castShadow = trees.receiveShadow = true;
+  trees.frustumCulled = false;
+  spots.forEach((_, i) => trees.setColorAt(i, new THREE.Color().setHSL(0.24 + Math.random() * 0.1, 0.4, 0.6 + Math.random() * 0.25)));
+  scene.add(trees);
+  const up = new THREE.Vector3(0, 1, 0);
+
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), cA = new THREE.Color(), cB = new THREE.Color();
-  let cells = [], solid = true, count = 0, age = 0, height = 3, spread = 5, viewH = 3, viewS = 5, spin = -0.6, spinV = 0, night = 1, nightTarget = 1, vw = 1, vh = 1, running = false, last = 0, drag = null;
+  let cells = [], dirty = true, solid = true, count = 0, age = 0, height = 3, spread = 5, viewH = 3, viewS = 5, spin = -0.6, spinV = 0, night = 1, nightTarget = 1, vw = 1, vh = 1, running = false, last = 0, drag = null;
 
   function show(i) {
     const p = PROJECTS[i];
     solid = !!p.height;
     cells = p.blocks.flatMap((b) => Array.from({ length: b.floors }, (_, f) => ({ ...b, f }))).sort((a, b) => a.f - b.f);
+    for (const t of spots) t.free = p.blocks.every((b) => Math.abs(t.x - b.x) > b.w / 2 + 0.42 || Math.abs(t.z - b.z) > b.d / 2 + 0.42);
     height = Math.max(...p.blocks.map((b) => b.floors)) * F;
     spread = Math.max(...p.blocks.map((b) => Math.hypot(b.x, b.z) + b.w / 2));
     const a = [];
@@ -89,6 +103,7 @@ export function createModel(canvas, { small, still }) {
     lines.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
     count = a.length / 3;
     age = still ? 9 : 0;
+    dirty = true;
     if (still) draw(performance.now());
   }
 
@@ -98,33 +113,42 @@ export function createModel(canvas, { small, still }) {
     age += dt;
     night = still ? nightTarget : lerp(night, nightTarget, 1 - Math.exp(-dt * 3.5));
     const L = THEMES.light, K = THEMES.dark;
-    for (const [mat, key] of [[plate.material, 'plate'], [slabMat, 'slab'], [glassMat, 'glass'], [lineMat, 'line'], [ringMat, 'line']])
+    for (const [mat, key] of [[plate.material, 'plate'], [slabMat, 'slab'], [glassMat, 'glass'], [lineMat, 'line'], [ringMat, 'line'], [leafMat, 'leaf']])
       mat.color.copy(cA.set(L[key])).lerp(cB.set(K[key]), night);
     sun.intensity = lerp(L.sun, K.sun, night);
     sky.intensity = lerp(L.sky, K.sky, night);
 
     lines.geometry.setDrawRange(0, Math.floor((smoothstep(age, 0, 0.9) * count) / 2) * 2);
     lineMat.opacity = solid ? 1 - smoothstep(age, 1.3, 2.4) * 0.75 : 1;
-    const top = Math.max(...cells.map((c) => c.f)) + 1;
-    slabs.count = bodies.count = solid ? cells.length : 0;
-    if (solid) cells.forEach((c, i) => {
-      const k = smoothstep(clamp((age - 0.6 - (c.f / top) * 1.1) / 0.45, 0, 1), 0, 1) || 0.0001;
-      bodies.setMatrixAt(i, m.compose(v.set(c.x, (c.f + k / 2) * F, c.z), q, s.set((c.w - 0.12) * k, F * k, (c.d - 0.12) * k)));
-      slabs.setMatrixAt(i, m.compose(v.set(c.x, (c.f + 1) * F - 0.03, c.z), q, s.set(c.w * k, 0.06 * k, c.d * k)));
-    });
-    slabs.instanceMatrix.needsUpdate = bodies.instanceMatrix.needsUpdate = true;
+    if (dirty) {
+      const top = Math.max(...cells.map((c) => c.f)) + 1;
+      slabs.count = bodies.count = solid ? cells.length : 0;
+      if (solid) cells.forEach((c, i) => {
+        const k = smoothstep(clamp((age - 0.6 - (c.f / top) * 1.1) / 0.45, 0, 1), 0, 1) || 0.0001;
+        bodies.setMatrixAt(i, m.compose(v.set(c.x, (c.f + k / 2) * F, c.z), q, s.set((c.w - 0.12) * k, F * k, (c.d - 0.12) * k)));
+        slabs.setMatrixAt(i, m.compose(v.set(c.x, (c.f + 1) * F - 0.03, c.z), q, s.set(c.w * k, 0.06 * k, c.d * k)));
+      });
+      spots.forEach((t, i) => {
+        const k = t.free ? smoothstep(age - 0.3 - (i % 10) * 0.08, 0, 0.7) * t.h || 0.0001 : 0.0001;
+        trees.setMatrixAt(i, m.compose(v.set(t.x, k * 0.45, t.z), q.setFromAxisAngle(up, t.turn), s.setScalar(k)));
+      });
+      q.identity();
+      slabs.instanceMatrix.needsUpdate = bodies.instanceMatrix.needsUpdate = trees.instanceMatrix.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = true;
+      dirty = age < 3;
+    }
 
     const e = still ? 1 : 1 - Math.exp(-dt * 3);
     viewH = lerp(viewH, height, e);
     viewS = lerp(viewS, spread, e);
     if (drag === null) { spin += dt * 0.08 * (still ? 0 : 1) + spinV; spinV *= 0.93; }
-    const size = Math.max(viewH + 5, 11, (19 * vh) / vw) + viewS * 0.2, dist = size / 2 / Math.tan((camera.fov * Math.PI) / 360);
-    const ty = viewH * 0.46, tilt = 0.36;
+    const size = Math.max(viewH + 6, 11.5, (19 * vh) / vw) + viewS * 0.2, dist = size / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    const ty = viewH * 0.46 - 0.7, tilt = 0.36;
     camera.position.set(Math.sin(spin) * Math.cos(tilt) * dist, ty + Math.sin(tilt) * dist, Math.cos(spin) * Math.cos(tilt) * dist);
     camera.lookAt(0, ty, 0);
     renderer.render(scene, camera);
   }
-  const loop = (now) => { if (running) { requestAnimationFrame(loop); draw(now); } };
+  const loop = (now) => { if (running) { requestAnimationFrame(loop); pace(now); draw(now); } };
 
   canvas.addEventListener('pointerdown', (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => {
@@ -136,7 +160,7 @@ export function createModel(canvas, { small, still }) {
   });
   for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { drag = null; });
 
-  return {
+  const api = {
     show,
     setTheme(dark, instant) { nightTarget = dark ? 1 : 0; if (instant) night = nightTarget; if (still && cells.length) draw(performance.now()); },
     resize() {
@@ -148,4 +172,6 @@ export function createModel(canvas, { small, still }) {
     },
     run(on) { if (on !== running && !still) { running = on; if (on) { last = performance.now() / 1000; requestAnimationFrame(loop); } } },
   };
+  const pace = createPace(renderer, api.resize);
+  return api;
 }

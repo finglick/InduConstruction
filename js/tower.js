@@ -1,6 +1,7 @@
 // The hero scene: particles gather into the Indu mark, then the mark becomes a tower as you scroll.
 import * as THREE from '../vendor/three.module.min.js';
 import { createNature, createTrails } from './nature.js';
+import { createPace } from './pace.js';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 const step = (a, b, x) => smoothstep(x, a, b);
@@ -33,6 +34,7 @@ export function createTower(canvas, { small, still }) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));
   renderer.shadowMap.enabled = !small;
+  renderer.shadowMap.autoUpdate = false; // redrawn only while the building changes
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(12, 1, 1, 400);
   scene.fog = new THREE.Fog(0xffffff, 1, 100);
@@ -221,7 +223,7 @@ export function createTower(canvas, { small, still }) {
   }
   const dustU = {
     uGather: { value: 0 }, uTime: { value: 0 }, uFade: { value: 1 }, uMouse: { value: new THREE.Vector2(9, 9) },
-    uAspect: { value: 1 }, uSize: { value: 1 }, uBlue: { value: new THREE.Color() },
+    uAspect: { value: 1 }, uSize: { value: 1 }, uBlue: { value: new THREE.Color() }, uNight: { value: 1 },
   };
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(loose, 3));
@@ -231,7 +233,7 @@ export function createTower(canvas, { small, still }) {
     uniforms: dustU, transparent: true, depthWrite: false,
     vertexShader: `
       attribute vec3 aHome; attribute float aSeed;
-      uniform float uGather, uTime, uFade, uAspect, uSize; uniform vec2 uMouse;
+      uniform float uGather, uTime, uFade, uAspect, uSize, uNight; uniform vec2 uMouse;
       varying float vA, vRed;
       void main() {
         vRed = step(1.0, aSeed);
@@ -246,14 +248,14 @@ export function createTower(canvas, { small, still }) {
         vec2 ndc = gl_Position.xy / gl_Position.w, away = (ndc - uMouse) * vec2(uAspect, 1.0);
         float dist = length(away), push = smoothstep(.26, 0.0, dist) * .13;
         gl_Position.xy += normalize(away + .0001) / vec2(uAspect, 1.0) * push * gl_Position.w;
-        vA = mix(uFade, 1.0, max(free * .75, push * 5.0 * step(.001, uFade))) * mix(.75, 1.0, g);
-        gl_PointSize = uSize * (1.2 + s * 1.6 + free * 1.4);
+        vA = mix(uFade, 1.0, max(free * mix(.3, .6, uNight), push * 5.0 * step(.001, uFade))) * mix(.75, 1.0, g);
+        gl_PointSize = uSize * (1.6 + s * 1.8 + free * 2.4 * fract(s * 97.));
       }`,
     fragmentShader: `
       uniform vec3 uBlue; varying float vA, vRed;
       void main() {
         float d = length(gl_PointCoord - .5);
-        gl_FragColor = vec4(mix(uBlue, vec3(.8, 0., 0.), vRed), vA * smoothstep(.5, .3, d));
+        gl_FragColor = vec4(mix(uBlue, vec3(.8, 0., 0.), vRed), vA * pow(smoothstep(.5, .05, d), 1.3));
         #include <colorspace_fragment>
       }`,
   }));
@@ -314,6 +316,7 @@ export function createTower(canvas, { small, still }) {
   function frame(now) {
     if (!running) return;
     requestAnimationFrame(frame);
+    pace(now);
     render(now);
   }
 
@@ -326,6 +329,7 @@ export function createTower(canvas, { small, still }) {
     gather = Math.min(1, gather + dt / 2.6);
     ease.lerp(mouse, 1 - Math.exp(-dt * 4));
     blendPalette();
+    if (p !== builtFor || gather < 1) renderer.shadowMap.needsUpdate = true;
     if (p !== builtFor) { build(p); builtFor = p; }
 
     // Panels: solid mark, then outlines, then solid again as the finished building
@@ -403,6 +407,7 @@ export function createTower(canvas, { small, still }) {
     dustU.uGather.value = gather;
     dustU.uFade.value = (1 - step(0.9, 1, gather) * 0.85) * (1 - step(0.02, 0.1, p));
     dustU.uBlue.value.copy(pal.dust);
+    dustU.uNight.value = night;
     dustU.uMouse.value.lerp(pointer, 1 - Math.exp(-dt * 10));
 
     // Beacon
@@ -452,7 +457,7 @@ export function createTower(canvas, { small, still }) {
     renderer.render(scene, camera);
   }
 
-  return Object.assign(api, {
+  Object.assign(api, {
     setProgress(x) { target = x; },
     setTheme(dark, instant) { nightTarget = dark ? 1 : 0; if (instant) night = nightTarget; },
     setPointer(x, y) { pointer.set(x, y); mouse.set(x, y); },
@@ -472,6 +477,8 @@ export function createTower(canvas, { small, still }) {
     // Jump straight to a settled frame (reduced motion)
     settle() { gather = 1; p = target; last = performance.now() / 1000; render(performance.now()); },
   });
+  const pace = createPace(renderer, api.resize);
+  return api;
 }
 
 function lattice(len, w, mat) {

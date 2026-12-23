@@ -1,6 +1,7 @@
 import { createTower } from './tower.js';
 import { createModel, PROJECTS } from './projects.js';
 import { createDots, createMap } from './drawings.js';
+import { createTrail } from './trail.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
@@ -12,10 +13,10 @@ root.classList.toggle('still', still);
 // 3D pieces return null where WebGL is missing, and the page still reads without them
 const attempt = (fn) => { try { return fn(); } catch (e) { console.warn('3D unavailable', e); return null; } };
 const tower = attempt(() => createTower($('#tower'), { small, still }));
-const model = attempt(() => createModel($('#model'), { small, still }));
+let model = null; // built later, so the opening loads faster
 const dots = createDots($('#dots'), { still, mouse });
 const map = createMap($('#map'), { still });
-const pieces = [tower, model, dots, map].filter(Boolean);
+const pieces = [tower, dots, map].filter(Boolean);
 if (!tower) { $('.fallback').hidden = false; $('#tower').hidden = true; }
 
 // ---- Day and night
@@ -25,6 +26,7 @@ function setTheme(name, instant) {
   pieces.forEach((x) => x.setTheme(dark, instant));
   $$('[data-theme-switch]').forEach((b) => (b.dataset.flip === undefined ? b.setAttribute('aria-pressed', dark) : (b.textContent = dark ? 'day' : 'night')));
   if (still) tower?.settle();
+  sync();
 }
 $$('[data-theme-switch]').forEach((b) => b.addEventListener('click', () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -42,7 +44,9 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); 
 // ---- Scroll
 const rise = $('.rise'), stage = $('.stage'), mapBox = $('.map'), notes = $$('[data-from]'), film = $('.film'), process = $('.process'), reel = $('.reel');
 const through = (el) => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
+let queued = false;
 function onScroll() {
+  queued = false;
   const p = still ? 1 : through(rise);
   tower?.setProgress(p);
   if (!still) notes.forEach((n) => { const on = p >= +n.dataset.from && p < +n.dataset.to; n.classList.toggle('on', on); n.inert = !on; });
@@ -57,7 +61,7 @@ function onScroll() {
   }
   root.classList.toggle('scrolled', scrollY > 40);
 }
-addEventListener('scroll', onScroll, { passive: true });
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
 
 // ---- Tower: pointer and floor tag
 const tag = $('.tag');
@@ -71,8 +75,6 @@ if (tower) {
   for (const type of ['pointermove', 'pointerdown']) stage.addEventListener(type, (e) => {
     const r = stage.getBoundingClientRect();
     tower.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
-    stage.style.setProperty('--mx', e.clientX - r.left + 'px');
-    stage.style.setProperty('--my', e.clientY - r.top + 'px');
     if (still) tower.settle();
   });
   stage.addEventListener('pointerleave', () => tower.clearPointer());
@@ -82,9 +84,20 @@ if (tower) {
 const list = $('.list'), facts = $('.facts');
 list.innerHTML = PROJECTS.map((p) => `<li><button type="button"><b>${p.year}</b><span>${p.name}<small>${p.place}</small></span></button></li>`).join('');
 const rows = $$('button', list);
-let current = -1, wait;
+let current = -1, wait, tried = false;
+function loadModel() {
+  if (tried) return;
+  tried = true;
+  model = attempt(() => createModel($('#model'), { small, still }));
+  if (!model) return;
+  pieces.push(model);
+  model.setTheme(root.dataset.theme === 'dark', true);
+  model.resize();
+  watch.observe($('#model'));
+}
 function pick(i) {
   clearTimeout(wait);
+  loadModel();
   if (i === current) return;
   current = i;
   const p = PROJECTS[i];
@@ -109,9 +122,10 @@ list.addEventListener('pointerleave', () => clearTimeout(wait));
 const watch = new IntersectionObserver((es) => es.forEach((e) => {
   const piece = { tower, model, dots, map }[e.target.id];
   piece?.run(e.isIntersecting);
-  if (e.target.id === 'model' && e.isIntersecting && current < 0) pick(4);
 }), { rootMargin: '80px' });
-['tower', 'model', 'dots', 'map'].forEach((id) => watch.observe($('#' + id)));
+['tower', 'dots', 'map'].forEach((id) => watch.observe($('#' + id)));
+const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); if (current < 0) pick(4); } }, { rootMargin: '120% 0px' });
+near.observe($('#work'));
 const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); seen.unobserve(e.target); } }), { threshold: 0.35 });
 $$('.panels article').forEach((a) => seen.observe(a));
 
@@ -119,10 +133,10 @@ $$('.panels article').forEach((a) => seen.observe(a));
 const films = $$('video'), pauses = $$('.pause'), showing = new Set();
 let wanted = !still;
 const sync = () => {
-  films.forEach((f) => { if (wanted && showing.has(f)) f.play().catch(() => {}); else f.pause(); });
+  films.forEach((f) => { if (wanted && showing.has(f) && !(f.className === 'bynight' && root.dataset.theme === 'light')) f.play().catch(() => {}); else f.pause(); });
   pauses.forEach((b) => { b.textContent = wanted ? 'Pause film' : 'Play film'; });
 };
-const cinema = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? showing.add(e.target) : showing.delete(e.target))); sync(); });
+const cinema = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? showing.add(e.target) : showing.delete(e.target))); sync(); }, { rootMargin: '25% 0px' });
 films.forEach((f) => cinema.observe(f));
 pauses.forEach((b) => b.addEventListener('click', () => { wanted = !wanted; sync(); }));
 
@@ -154,35 +168,8 @@ if (mouse && !still) $$('.tile').forEach((t) => {
   t.addEventListener('pointerleave', () => { t.style.cssText = ''; });
 });
 
-// ---- A light trail behind the pointer, like traffic seen at night
-const trail = $('#trail');
-if (mouse && !still) {
-  const g = trail.getContext('2d'), pts = [];
-  let on = false;
-  const fit = () => { trail.width = innerWidth; trail.height = innerHeight; };
-  fit();
-  addEventListener('resize', fit);
-  const paint = (now) => {
-    while (pts.length && now - pts[0].t > 520) pts.shift();
-    g.clearRect(0, 0, trail.width, trail.height);
-    const dark = root.dataset.theme === 'dark';
-    g.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-    g.lineCap = 'round';
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i], k = 1 - (now - b.t) / 520;
-      for (const [w, c, o] of [[16, dark ? '60,108,216' : '60,108,216', 0.12], [7, dark ? '110,160,255' : '29,79,190', 0.25], [2, dark ? '255,255,255' : '204,0,0', 0.85]]) {
-        g.strokeStyle = `rgba(${c},${o * k * k})`;
-        g.lineWidth = w * k + 0.5;
-        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-      }
-    }
-    if (pts.length) requestAnimationFrame(paint); else on = false;
-  };
-  addEventListener('pointermove', (e) => {
-    pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
-    if (!on) { on = true; requestAnimationFrame(paint); }
-  }, { passive: true });
-}
+// ---- Light follows the pointer
+if (mouse && !still) createTrail($('#trail'));
 
 // ---- Photos: a colour window follows the pointer over the blue print
 if (mouse) $$('.shot').forEach((s) => {
