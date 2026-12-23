@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indu Construction, Mumbai: website concept</title>
+<meta name="description" content="A website design concept for Indu Construction, a builder in Chembur, Mumbai, working since 1991.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>
+  // Set the theme before first paint. Night is the opening look unless the visitor chose day.
+  try { document.documentElement.dataset.theme = localStorage.getItem('indu-theme') || 'dark'; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="logo" href="#top" aria-label="Indu Construction, back to top"><img src="assets/logo.svg" alt="Indu Construction. Building beyond expectations." width="3642" height="971"></a>
+  <nav id="menu" aria-label="Main">
+    <a href="#work">Projects</a>
+    <a href="#size">Track record</a>
+    <a href="#roles">How we work</a>
+    <a href="#founder">Our story</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <button class="daynight" type="button" data-theme-switch aria-pressed="true" aria-label="Night view">
+    <span>Day</span><i aria-hidden="true"></i><span>Night</span>
+  </button>
+  <button class="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+
+<main id="main">
+<section class="rise" id="top">
+  <div class="stage">
+    <canvas id="tower" role="img" aria-label="A 3D model: the Indu mark turns into a 35-floor glass tower as you scroll"></canvas>
+    <img class="fallback" src="assets/mark.svg" alt="" hidden>
+    <div class="intro" data-from="0" data-to=".07">
+      <h1>Building beyond expectations</h1>
+      <p>Indu Construction has put up homes and workplaces across Mumbai since 1991.<span class="cue"> Scroll to raise a tower.</span></p>
+      <p class="actions">
+        <a class="btn" href="#contact"><span>Discuss your project</span></a>
+        <a class="btn line" href="#work"><span>See the projects</span></a>
+      </p>
+    </div>
+    <div class="note" data-from=".17" data-to=".335"><h2>Draw it</h2><p>Every slab, column and opening is fixed on paper before anyone digs.</p></div>
+    <div class="note" data-from=".355" data-to=".575"><h2>Frame it</h2><p>Columns and slabs climb together, one floor on top of the last.</p></div>
+    <div class="note" data-from=".595" data-to=".77"><h2>Close it</h2><p>Glass locks in from the ground up and the crane comes down.</p></div>
+    <div class="note" data-from=".86" data-to="1.1"><h2>Hand it over</h2>
+      <p>Ground plus 34 floors: the listed height of Kingston Tower, from 2000. Point at or tap a floor, or see it by <button type="button" class="inline" data-theme-switch data-flip>day</button>.</p>
+    </div>
+    <output class="tag" hidden></output>
+  </div>
+</section>
+
+<section class="work" id="work">
+  <div class="workhead">
+    <h2>Eight projects, one scale</h2>
+    <p>Pick a project and it is drawn, then built, at the same scale as the others. Drag to turn it.</p>
+  </div>
+  <div class="model">
+    <canvas id="model" role="img" aria-label="3D massing model of the selected project"></canvas>
+    <dl class="facts" aria-live="polite"></dl>
+  </div>
+  <ol class="list"></ol>
+</section>
+
+<section class="size" id="size">
+  <canvas id="dots" aria-hidden="true"></canvas>
+  <div class="sizehead">
+    <h2>Each dot is 10,000 square feet</h2>
+  </div>
+  <div class="counts">
+    <p><strong>1.7 million sq ft</strong> finished, in 22 projects</p>
+    <p><strong>8 million sq ft</strong> under way, in 19 projects</p>
+  </div>
+  <p class="source">Figures from the firm’s IndiaMART listing. To be confirmed by the firm before launch.</p>
+</section>
+
+<section class="roles" id="roles">
+  <h2>Three ways to bring us in</h2>
+  <div class="panels">
+    <article tabindex="0">
+      <svg viewBox="0 0 300 220" aria-hidden="true"><path d="M20 200H280M50 200V70H130V200M130 110H210V200M210 60H260V200M50 100H130M50 130H130M50 160H130M130 140H210M130 170H210M210 90H260M210 120H260M210 150H260"/><path class="hot" d="M210 60V24L260 4V60Z"/></svg>
+      <h3>Partner</h3>
+      <div><p>We join the developer in the project and build it through to handover.</p><p class="eg">Navre Nagar, both Kalyan projects and Kingston Tower</p></div>
+    </article>
+    <article tabindex="0">
+      <svg viewBox="0 0 300 220" aria-hidden="true"><path d="M30 20V200H280M80 20V200M130 20V200M180 20V200M230 20V200M280 20V200"/><path d="M30 40H110V58H30ZM80 74H170V92H80ZM130 108H240V126H130ZM200 142H262V160H200Z"/><path class="hot" d="M180 8V212"/></svg>
+      <h3>Project management consultant</h3>
+      <div><p>You hold the contracts. We run programme, cost and quality on your behalf.</p><p class="eg">Supreme Industries in Goregaon, Vijaya Synthetic Mill in Sakinaka, Shanti Heights in Dadar</p></div>
+    </article>
+    <article tabindex="0">
+      <svg viewBox="0 0 300 220" aria-hidden="true"><path d="M20 200H280M60 200V100H190V200M60 134H190M60 167H190M103 100V200M146 100V200"/><path d="M225 200V20M240 200V20M225 40L240 60L225 80L240 100L225 120L240 140L225 160L240 180M80 30H275M80 44H225M232 4L100 30M232 4L272 30"/><path class="hot" d="M100 44V74M84 74H116V88H84Z"/></svg>
+      <h3>Contractor</h3>
+      <div><p>You bring the drawings. We bring the people, the material and the site.</p><p class="eg">Veera Desai Road homes, Andheri</p></div>
+    </article>
+  </div>
+</section>
+
+<section class="founder" id="founder">
+  <div class="map">
+    <canvas id="map" aria-hidden="true"></canvas>
+    <div class="legs">
+      <div><h2>It began with the books</h2><p>In 1981 Nand Kishore Bhandari joined Shattaf Construction in the Gulf as an accountant.</p></div>
+      <div><h2>Then the building sites</h2><p>From accounts to managing labour, the work led across the UAE, Saudi Arabia and Kuwait until 1991.</p></div>
+      <div><h2>Then home to build</h2><p>Back in Mumbai, Bhandari founded Indu Construction. Its first listed project, in Ambernath, dates from the same year.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div>
+    <h2>Discuss your project</h2>
+    <p>Tell us what you want to build. Your answers become a message you can send on WhatsApp.</p>
+    <p class="phone"><a href="tel:+918048268029">+91 80 4826 8029</a><small>Number from the IndiaMART listing. The firm’s own WhatsApp number goes here at launch.</small></p>
+    <p>Chembur East, Mumbai</p>
+  </div>
+  <form id="enquiry">
+    <label for="f-name">Your name</label>
+    <input id="f-name" autocomplete="name">
+    <label for="f-what">What are you building?</label>
+    <select id="f-what"><option>Homes</option><option>A commercial building</option><option>A redevelopment</option><option>Something else</option></select>
+    <label for="f-where">Where is the site?</label>
+    <input id="f-where" placeholder="Chembur, Kalyan, Goregaon…">
+    <p class="bubble" id="bubble" aria-live="polite"></p>
+    <a class="btn" id="send" target="_blank" rel="noopener"><span>Open in WhatsApp</span></a>
+  </form>
+</section>
+</main>
+
+<footer>
+  <p><strong>This is a design concept.</strong> It was not commissioned by Indu Construction and is not their official website. Company facts come from a public listing and need the firm’s confirmation.</p>
+  <a href="#top">Back to top</a>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
