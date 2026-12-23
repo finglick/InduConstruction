@@ -40,13 +40,15 @@ menu.addEventListener('click', () => toggleMenu(false));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); });
 
 // ---- Scroll
-const rise = $('.rise'), stage = $('.stage'), mapBox = $('.map'), notes = $$('[data-from]');
+const rise = $('.rise'), stage = $('.stage'), mapBox = $('.map'), notes = $$('[data-from]'), film = $('.film');
 const through = (el) => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
 function onScroll() {
   const p = still ? 1 : through(rise);
   tower?.setProgress(p);
   if (!still) notes.forEach((n) => { const on = p >= +n.dataset.from && p < +n.dataset.to; n.classList.toggle('on', on); n.inert = !on; });
   map.setProgress(still ? 1 : through(mapBox));
+  const r = film.getBoundingClientRect(), open = still ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.35 - r.top) / (r.height - innerHeight * 1.15)));
+  film.style.setProperty('--o', open * open * (3 - 2 * open));
   root.classList.toggle('scrolled', scrollY > 40);
 }
 addEventListener('scroll', onScroll, { passive: true });
@@ -101,6 +103,24 @@ const watch = new IntersectionObserver((es) => es.forEach((e) => {
 ['tower', 'model', 'dots', 'map'].forEach((id) => watch.observe($('#' + id)));
 const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); seen.unobserve(e.target); } }), { threshold: 0.35 });
 $$('.panels article').forEach((a) => seen.observe(a));
+
+// ---- Site film: plays only on screen, and stays paused once the visitor pauses it
+const site = $('#site'), pause = $('#pause');
+let wanted = !still;
+const label = () => { pause.textContent = wanted ? 'Pause film' : 'Play film'; };
+new IntersectionObserver(([e]) => { if (e.isIntersecting && wanted) site.play().catch(() => { wanted = false; label(); }); else site.pause(); }).observe(site);
+pause.addEventListener('click', () => { wanted = !wanted; if (wanted) site.play(); else site.pause(); label(); });
+label();
+
+// ---- Photos: a colour window follows the pointer over the blue print
+if (mouse) $$('.shot').forEach((s) => {
+  const host = s.closest('article') || s;
+  host.addEventListener('pointermove', (e) => {
+    const r = s.getBoundingClientRect();
+    s.style.setProperty('--px', e.clientX - r.left + 'px');
+    s.style.setProperty('--py', e.clientY - r.top + 'px');
+  });
+});
 
 // ---- Buttons lean towards the pointer
 if (mouse && !still) $$('.btn').forEach((b) => {
