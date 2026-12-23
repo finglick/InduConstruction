@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indu Construction, Mumbai: website concept</title>
+<meta name="description" content="A website design concept for Indu Construction, a builder in Chembur, Mumbai, working since 1991.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>
+  // Set the theme before first paint. Day is the opening look unless the visitor chose night.
+  try { document.documentElement.dataset.theme = localStorage.getItem('indu-theme') || 'light'; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="logo" href="#top" aria-label="Indu Construction, back to top"><img src="assets/logo.svg" alt="Indu Construction. Building beyond expectations." width="3642" height="971"></a>
+  <nav id="menu" aria-label="Main">
+    <a href="#build">What we build</a>
+    <a href="#work">Projects</a>
+    <a href="#roles">Services</a>
+    <a href="#founder">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <button class="daynight" type="button" data-theme-switch aria-pressed="false" aria-label="Night view">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5" fill="#000"/></mask>
+      <circle class="orb" cx="12" cy="12" r="8.5" mask="url(#bite)"/>
+      <path class="rays" d="M12 .8V4M12 20v3.2M.8 12H4M20 12h3.2M4.1 4.1l2.2 2.2M17.7 17.7l2.2 2.2M4.1 19.9l2.2-2.2M17.7 6.3l2.2-2.2"/>
+    </svg>
+  </button>
+  <button class="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+
+<main id="main">
+<section class="rise" id="top">
+  <div class="stage">
+    <div class="backdrop" aria-hidden="true">
+      <video class="bynight" src="assets/hero-night.mp4" poster="assets/hero-night.jpg" muted loop playsinline preload="none"></video>
+      <video class="byday" src="assets/hero-day.mp4" poster="assets/hero-day.jpg" muted loop playsinline preload="none"></video>
+    </div>
+    <canvas id="tower" role="img" aria-label="A 3D model: the Indu mark turns into a 35-floor glass tower as you scroll"></canvas>
+    <img class="fallback" src="assets/mark.svg" alt="" hidden>
+    <div class="intro" data-from="0" data-to=".07">
+      <h1>Building Mumbai since 1991</h1>
+      <p>Indu Construction is a building contractor and developer. We deliver residential towers, housing complexes and commercial buildings across the Mumbai region.</p>
+      <p class="actions">
+        <a class="btn" href="#contact"><span>Discuss your project</span></a>
+        <a class="btn line" href="#work"><span>View our projects</span></a>
+      </p>
+    </div>
+    <button type="button" class="pause quiet">Pause film</button>
+    <div class="note" data-from=".17" data-to=".345"><h2>Planning</h2><p>Structure, services and approvals are coordinated on the drawings before work starts on site.</p></div>
+    <div class="note" data-from=".345" data-to=".585"><h2>Structure</h2><p>Reinforced concrete columns and slabs rise floor by floor to an agreed programme.</p></div>
+    <div class="note" data-from=".585" data-to=".82"><h2>Façade</h2><p>Glazing closes the building from the ground up while services are installed behind it.</p></div>
+    <div class="note" data-from=".82" data-to="1.1"><h2>Handover</h2>
+      <p>A completed tower of ground plus 34 floors, the listed height of our Kingston Tower. <span class="point">Point at</span><span class="tap">Tap</span> a floor to inspect it, or view it by <button type="button" class="inline" data-theme-switch data-flip>day</button>.</p>
+    </div>
+    <output class="tag" hidden></output>
+  </div>
+</section>
+
+<section class="build" id="build">
+  <div class="buildhead">
+    <h2>What we build</h2>
+    <p>Three kinds of building, delivered with developers and industrial clients across Mumbai, Ambernath and Kalyan.</p>
+  </div>
+  <div class="tiles">
+    <article class="tile big">
+      <div class="pic"><img src="assets/tower.webp" alt="A residential tower above the greenery of Mumbai at sunset" loading="lazy"></div>
+      <h3>Residential towers</h3>
+      <p>High-rise homes, from the first drawing to the last floor.</p>
+      <button type="button" class="btn line" data-project="4"><span>Explore a tower in 3D</span></button>
+    </article>
+    <article class="tile">
+      <div class="pic"><img src="assets/housing.webp" alt="Apartment buildings and low-rise homes in Mumbai" loading="lazy"></div>
+      <h3>Housing complexes</h3>
+      <p>Several buildings planned and delivered as one estate.</p>
+      <button type="button" class="btn line" data-project="0"><span>Explore an estate in 3D</span></button>
+    </article>
+    <article class="tile">
+      <div class="pic"><img src="assets/commercial.webp" alt="A glass and stone office building at dusk" loading="lazy"></div>
+      <h3>Commercial buildings</h3>
+      <p>Offices and industrial galas for owners and occupiers.</p>
+      <button type="button" class="btn line" data-project="3"><span>Explore an office in 3D</span></button>
+    </article>
+  </div>
+</section>
+
+<section class="work" id="work">
+  <div class="workhead">
+    <h2>Selected projects</h2>
+    <p>Eight projects completed or managed between 1991 and 2003, modelled at one scale. Select one to build it, and drag to turn it.</p>
+  </div>
+  <div class="model">
+    <canvas id="model" role="img" aria-label="3D massing model of the selected project"></canvas>
+    <dl class="facts" aria-live="polite"></dl>
+  </div>
+  <ol class="list"></ol>
+</section>
+
+<section class="size" id="size">
+  <canvas id="dots" aria-hidden="true"></canvas>
+  <div class="sizehead">
+    <h2>Track record</h2>
+    <p>Each dot stands for 10,000 square feet of built area.</p>
+  </div>
+  <div class="counts">
+    <p><strong><span data-count="1.7">1.7</span> million sq ft</strong> completed, across 22 projects</p>
+    <p><strong><span data-count="8">8</span> million sq ft</strong> in progress, across 19 projects</p>
+  </div>
+</section>
+
+<section class="film" id="film">
+  <div class="screen">
+    <div class="gate">
+      <video src="assets/site.mp4" poster="assets/site.jpg" muted loop playsinline preload="none" aria-label="Aerial film of a concrete apartment block under construction, with a red tower crane"></video>
+      <div class="filmtext" aria-hidden="true"><!-- the same words in white, seen only through the film -->
+      <h2>Building beyond expectations</h2>
+      <p>Concrete, steel and careful planning, one floor at a time.</p>
+      </div>
+    </div>
+    <div class="filmtext">
+      <h2>Building beyond expectations</h2>
+      <p>Concrete, steel and careful planning, one floor at a time.</p>
+    </div>
+    <button type="button" class="pause">Pause film</button>
+  </div>
+</section>
+
+<section class="process" id="process">
+  <div class="pin">
+    <h2>From ground to handover</h2>
+    <ol class="reel" tabindex="0" aria-label="Stages of a building">
+      <li><img src="assets/groundwork.webp" alt="An excavator on a mound of earth" loading="lazy"><div><b>1</b><h3>Groundwork</h3><p>Excavation, shoring and foundations.</p></div></li>
+      <li><img src="assets/contractor.webp" alt="Two workers tying reinforcement steel for a column" loading="lazy"><div><b>2</b><h3>Reinforcement</h3><p>Steel is cut, bent and tied to the structural drawings.</p></div></li>
+      <li><video src="assets/concrete.mp4" poster="assets/concrete.jpg" muted loop playsinline preload="none" aria-label="Workers spreading wet concrete over reinforcement"></video><div><b>3</b><h3>Concrete</h3><p>Columns and slabs are cast and cured, floor by floor.</p></div></li>
+      <li><video src="assets/steel.mp4" poster="assets/steel.jpg" muted loop playsinline preload="none" aria-label="A welder at work, with bright sparks"></video><div><b>4</b><h3>Steel and services</h3><p>Fabrication, plumbing and electrical work follow the structure.</p></div></li>
+      <li><img src="assets/tower.webp" alt="A finished residential tower in Mumbai" loading="lazy"><div><b>5</b><h3>Handover</h3><p>Finishes, testing and transfer to the client.</p></div></li>
+    </ol>
+    <div class="track" aria-hidden="true"><i></i></div>
+  </div>
+</section>
+
+<section class="roles" id="roles">
+  <h2>How clients engage us</h2>
+  <div class="panels">
+    <article tabindex="0">
+      <div class="shot"><img src="assets/partner.webp" alt="" loading="lazy"><img class="real" src="assets/partner.webp" alt="" loading="lazy"></div>
+      <svg viewBox="0 0 300 220" aria-hidden="true"><path d="M20 200H280M50 200V70H130V200M130 110H210V200M210 60H260V200M50 100H130M50 130H130M50 160H130M130 140H210M130 170H210M210 90H260M210 120H260M210 150H260"/><path class="hot" d="M210 60V24L260 4V60Z"/></svg>
+      <h3>Development partner</h3>
+      <div><p>We join the developer as a partner and deliver the project through to handover.</p></div>
+    </article>
+    <article tabindex="0">
+      <div class="shot"><img src="assets/consultant.webp" alt="" loading="lazy"><img class="real" src="assets/consultant.webp" alt="" loading="lazy"></div>
+      <svg viewBox="0 0 300 220" aria-hidden="true"><path d="M30 20V200H280M80 20V200M130 20V200M180 20V200M230 20V200M280 20V200"/><path d="M30 40H110V58H30ZM80 74H170V92H80ZM130 108H240V126H130ZM200 142H262V160H200Z"/><path class="hot" d="M180 8V212"/></svg>
+      <h3>Project management consultant</h3>
+      <div><p>We manage programme, cost and quality on the owner’s behalf, from tender to completion.</p></div>
+    </article>
+    <article tabindex="0">
+      <div class="shot"><img src="assets/rebar.webp" alt="" loading="lazy"><img class="real" src="assets/rebar.webp" alt="" loading="lazy"></div>
+      <svg viewBox="0 0 300 220" aria-hidden="true"><path d="M20 200H280M60 200V100H190V200M60 134H190M60 167H190M103 100V200M146 100V200"/><path d="M225 200V20M240 200V20M225 40L240 60L225 80L240 100L225 120L240 140L225 160L240 180M80 30H275M80 44H225M232 4L100 30M232 4L272 30"/><path class="hot" d="M100 44V74M84 74H116V88H84Z"/></svg>
+      <h3>Contractor</h3>
+      <div><p>We build to the client’s drawings, supplying labour, materials and site management.</p></div>
+    </article>
+  </div>
+</section>
+
+<section class="clients" aria-label="Developers and clients">
+  <h2>Developers and clients we have worked with</h2>
+  <div class="belt"><ul></ul></div>
+</section>
+
+<section class="founder" id="founder">
+  <div class="map">
+    <canvas id="map" aria-hidden="true"></canvas>
+    <div class="legs">
+      <div><h2>Foundations in the Gulf</h2><p>In 1981 Nand Kishore Bhandari joined Shattaf Construction in the Gulf as an accountant.</p></div>
+      <div><h2>A decade across the region</h2><p>Roles in accounts and labour management followed in the UAE, Saudi Arabia and Kuwait until 1991.</p></div>
+      <div><h2>Established in Mumbai</h2><p>Bhandari returned to found Indu Construction. Its first listed project, in Ambernath, dates from 1991.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <img class="aerial" src="assets/mumbai-aerial.webp" alt="" loading="lazy">
+  <div>
+    <h2>Discuss your project</h2>
+    <p>Tell us about your site and your plans. Your details become a message you can send on WhatsApp.</p>
+    <p class="phone"><a href="tel:+918048268029">+91 80 4826 8029</a></p>
+    <p>Chembur East, Mumbai</p>
+  </div>
+  <form id="enquiry">
+    <label for="f-name">Your name</label>
+    <input id="f-name" autocomplete="name">
+    <label for="f-what">What are you building?</label>
+    <select id="f-what"><option>Homes</option><option>A commercial building</option><option>A redevelopment</option><option>Something else</option></select>
+    <label for="f-where">Where is the site?</label>
+    <input id="f-where" placeholder="Chembur, Kalyan, Goregaon…">
+    <p class="bubble" id="bubble" aria-live="polite"></p>
+    <a class="btn wa" data-chat target="_blank" rel="noopener"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#whatsapp"/></svg>Send on WhatsApp</span></a>
+  </form>
+</section>
+</main>
+
+<a class="chat" data-chat target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="whatsapp" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span>Chat on WhatsApp</span></a>
+<div id="light" aria-hidden="true"></div>
+<footer>
+  <div>
+  <p class="credit">Designed by <strong>Aniket Dhuri</strong>. See more work on <a href="https://www.artstation.com/finglick" target="_blank" rel="noopener">ArtStation</a>.</p>
+  <p><strong>This is a design concept.</strong> It was not commissioned by Indu Construction and is not their official website. Company facts come from a public listing and need the firm’s confirmation.</p>
+  </div>
+  <a href="#top">Back to top</a>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
