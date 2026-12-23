@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,8 +10,8 @@
 <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script>
-  // Set the theme before first paint. Night is the opening look unless the visitor chose day.
-  try { document.documentElement.dataset.theme = localStorage.getItem('indu-theme') || 'dark'; } catch (e) {}
+  // Set the theme before first paint. Day is the opening look unless the visitor chose night.
+  try { document.documentElement.dataset.theme = localStorage.getItem('indu-theme') || 'light'; } catch (e) {}
 </script>
 </head>
 <body>
@@ -26,7 +26,7 @@
     <a href="#founder">About</a>
     <a href="#contact">Contact</a>
   </nav>
-  <button class="daynight" type="button" data-theme-switch aria-pressed="true" aria-label="Night view">
+  <button class="daynight" type="button" data-theme-switch aria-pressed="false" aria-label="Night view">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5" fill="#000"/></mask>
       <circle class="orb" cx="12" cy="12" r="8.5" mask="url(#bite)"/>
@@ -207,7 +207,7 @@
 </section>
 </main>
 
-<canvas id="trail" aria-hidden="true"></canvas>
+<div id="light" aria-hidden="true"></div>
 <footer>
   <p><strong>This is a design concept.</strong> It was not commissioned by Indu Construction and is not their official website. Company facts come from a public listing and need the firm’s confirmation.</p>
   <a href="#top">Back to top</a>

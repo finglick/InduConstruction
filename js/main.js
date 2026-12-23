@@ -1,7 +1,7 @@
 import { createTower } from './tower.js';
 import { createModel, PROJECTS } from './projects.js';
 import { createDots, createMap } from './drawings.js';
-import { createTrail } from './trail.js';
+import { createLight } from './light.js';
 import { createFilm } from './film.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -61,7 +61,14 @@ function onScroll() {
   }
   root.classList.toggle('scrolled', scrollY > 40);
 }
-addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
+let settle;
+addEventListener('scroll', () => {
+  if (!queued) { queued = true; requestAnimationFrame(onScroll); }
+  // Hover effects wait until the page stops, so nothing flashes under a resting pointer
+  root.classList.add('scrolling');
+  clearTimeout(settle);
+  settle = setTimeout(() => root.classList.remove('scrolling'), 160);
+}, { passive: true });
 
 // ---- Tower: pointer and floor tag
 const tag = $('.tag');
@@ -173,7 +180,7 @@ if (mouse && !still) $$('.tile').forEach((t) => {
 });
 
 // ---- Light follows the pointer
-if (mouse && !still) createTrail($('#trail'));
+if (mouse && !still) createLight($('#light'));
 
 // ---- Photos: a colour window follows the pointer over the blue print
 if (mouse) $$('.shot').forEach((s) => {
