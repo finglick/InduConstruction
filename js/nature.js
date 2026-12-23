@@ -157,18 +157,17 @@ export function createNature(scene, { small, pal }) {
   scene.add(all);
 
   return {
-    group: all,
-    update({ t, land, n, camera, fog }) {
-      time.value = t; night.value = n; fade.value = land;
-      sky.visible = all.visible = land > 0.002;
+    roots: [sky, all],
+    update({ t, shown, grow, n, camera, fog }) {
+      time.value = t; night.value = n; fade.value = 1;
+      sky.visible = all.visible = shown;
       sky.position.copy(camera.position);
       sea.material.uniforms.uFogA.value = fog.near;
       sea.material.uniforms.uFogB.value = fog.far;
       hillMat.color.copy(pal.hill); leaf.color.copy(pal.leaf); bark.color.copy(pal.bark);
-      const grow = Math.max(0.001, land);
       crowns.scale.y = fronds.scale.y = trunks.scale.y = hills.scale.y = grow;
       birds.visible = n < 0.6;
-      birds.material.opacity = land * (1 - n) * 0.8;
+      birds.material.opacity = (1 - n) * 0.8;
       if (birds.visible) flock.forEach((b, i) => {
         const a = b.a - t * 0.07, x = Math.sin(a) * b.r, z = -Math.cos(a) * b.r + 6, w = 0.32, lift = Math.sin(t * b.f + i) * 0.16, y = b.y + Math.sin(t * 0.5 + i) * 0.4;
         wing.set([x, y, z, x - w, y + lift, z + 0.08, x, y, z, x + w, y + lift, z + 0.08], i * 12);

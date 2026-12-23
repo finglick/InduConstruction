@@ -51,11 +51,9 @@ function onScroll() {
   const p = still ? 1 : through(rise);
   tower?.setProgress(p);
   if (!still) notes.forEach((n) => { const on = p >= +n.dataset.from && p < +n.dataset.to; n.classList.toggle('on', on); n.inert = !on; });
-  if (opening !== p < 0.13) { opening = !opening; sync(); }
   map.setProgress(still ? 1 : through(mapBox));
   const r = film.getBoundingClientRect(), open = still ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.35 - r.top) / (r.height - innerHeight * 1.15)));
   film.style.setProperty('--o', open * open * (3 - 2 * open));
-  stage.style.setProperty('--back', still ? 0 : 1 - Math.min(1, Math.max(0, (p - 0.02) / 0.1)));
   if (!small && !still) {
     const q = through(process), run = reel.scrollWidth - reel.clientWidth;
     reel.scrollLeft = q * run;
@@ -68,6 +66,8 @@ addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimatio
 // ---- Tower: pointer and floor tag
 const tag = $('.tag');
 if (tower) {
+  // The film stays until the 3D city fully covers it, so there is never a blank moment between them
+  tower.onLand = (land) => { const film = land < 1; if (film !== opening) { opening = film; stage.classList.toggle('covered', !film); sync(); } };
   tower.onTag = (floor, x, y) => {
     tag.hidden = floor < 0;
     if (floor < 0) return;

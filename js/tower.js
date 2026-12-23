@@ -17,9 +17,9 @@ const TOP = FLOORS * FLOOR_H;
 const PANELS = [
   // colour, then [x, y, z, width, height, depth] in the mark and in the tower
   { color: 0x3c6cd8, mark: [-W / 2, H / 2, 0, T, H - 0.1, D], tower: [-W / 2 - 0.22, TOP / 2, 0, 0.2, TOP, D + 0.5] },
-  { color: 0x5b90e8, mark: [0.04, H, 0, W - 0.2, T, D], tower: [0, TOP + 0.14, 0, W + 0.64, 0.24, D + 0.5] },
+  { color: 0x5b90e8, mark: [0.04, H, 0, W - 0.2, T, D], tower: [0, TOP + 0.14, 0, W + 0.7, 0.24, D + 0.56] },
   { color: 0x1d4fbe, mark: [W / 2, H - 0.86, 0, T, 1.56, D], tower: [W / 2 + 0.22, TOP - 2.4, 0, 0.2, 4.8, D + 0.5] },
-  { color: 0x5b90e8, mark: [0.04, 0, 0, W - 0.1, T, D], tower: [0, 0.06, 0, W + 0.64, 0.24, D + 0.5] },
+  { color: 0x5b90e8, mark: [0.04, 0, 0, W - 0.1, T, D], tower: [0, 0.06, 0, W + 0.7, 0.24, D + 0.56] },
   { color: 0x1d4fbe, mark: [W / 2, 0.82, 0, T, 1.5, D], tower: [W / 2 + 0.22, 2.1, 0, 0.2, 4.2, D + 0.5] },
   { color: 0xcc0000, mark: [-W / 2, H + 0.93, 0, T, 1.72, D], tower: [-W / 2 - 0.22, TOP + 1.65, 0, 0.2, 2.8, D + 0.5] },
 ];
@@ -91,6 +91,7 @@ export function createTower(canvas, { small, still }) {
   const blueprint = new THREE.LineSegments(
     new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)),
     new THREE.LineBasicMaterial({ transparent: true }));
+  blueprint.scale.set(1.006, 1, 1.01); // just clear of the slab edges
   scene.add(blueprint);
 
   // ---- Structure
@@ -129,7 +130,7 @@ export function createTower(canvas, { small, still }) {
   scene.add(glass);
 
   // ---- The city around it
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 48), new THREE.MeshStandardMaterial({ roughness: 1, transparent: true }));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 48), new THREE.MeshStandardMaterial({ roughness: 1, }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
   ground.receiveShadow = true;
@@ -140,7 +141,7 @@ export function createTower(canvas, { small, still }) {
     s.fragmentShader = 'uniform vec3 uLawn, uRoad; varying vec2 vXZ;\n' + s.fragmentShader.replace('#include <color_fragment>', `
       vec2 g = abs(mod(vXZ, 3.) - 1.5);
       float r = length(vXZ), street = 1. - smoothstep(.34, .38, min(g.x, g.y));
-      float dash = (1. - smoothstep(.012, .03, min(g.x, g.y))) * step(.5, fract((g.x < g.y ? vXZ.y : vXZ.x) * 1.6));
+      float dash = (1. - smoothstep(.02, .06, fwidth(vXZ.x) + fwidth(vXZ.y))) * (1. - smoothstep(.012, .03, min(g.x, g.y))) * step(.5, fract((g.x < g.y ? vXZ.y : vXZ.x) * 1.6));
       vec3 town = mix(mix(diffuseColor.rgb, uLawn, .35), uRoad, street) + dash * street * .25;
       vec3 garden = mix(uLawn, diffuseColor.rgb, max(1. - smoothstep(4.1, 4.2, r), 1. - smoothstep(.55, .62, abs(vXZ.x))* 1.)); // paved court and approach
       diffuseColor.rgb = mix(garden, town, smoothstep(10.4, 10.6, r));`);
@@ -190,6 +191,22 @@ export function createTower(canvas, { small, still }) {
   scene.add(surroundings);
   const nature = createNature(scene, { small, pal });
   const trails = createTrails(scene, { small });
+
+  // While the city fades in, it is drawn first and dimmed as one picture, so the film shows through evenly
+  const CITY = 1;
+  for (const root of [surroundings, ...nature.roots]) root.traverse((o) => o.layers.set(CITY));
+  sky.layers.enable(CITY);
+  sun.layers.enable(CITY);
+  const dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { uKeep: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'uniform float uKeep; void main() { gl_FragColor = vec4(0., 0., 0., uKeep); }',
+  }));
+  dim.frustumCulled = false;
+  const dimScene = new THREE.Scene(), camera2d = new THREE.Camera();
+  dimScene.add(dim);
+  renderer.autoClear = false;
 
   // ---- Crane, sunk below ground so it climbs with the frame
   const craneMat = new THREE.LineBasicMaterial({ transparent: true });
@@ -276,11 +293,11 @@ export function createTower(canvas, { small, still }) {
   scene.add(beacon);
 
   // ---- State
-  let p = 0, target = 0, gather = still ? 1 : 0, builtFor = -1, vw = 1, vh = 1, running = false, last = 0;
+  let landed = -1, p = 0, target = 0, gather = still ? 1 : 0, builtFor = -1, vw = 1, vh = 1, running = false, last = 0;
   const mouse = new THREE.Vector2(), ease = new THREE.Vector2(), pointer = new THREE.Vector2(9, 9);
   const ray = new THREE.Raycaster(), hull = new THREE.Box3(new THREE.Vector3(-W / 2, 0, -D / 2), new THREE.Vector3(W / 2, TOP, D / 2));
   const tagAt = new THREE.Vector3();
-  const api = { onTag: null };
+  const api = { onTag: null, onLand: null };
 
   function build(p) {
     const drawn = step(0.17, 0.36, p), frame = clamp((p - 0.34) / 0.27, 0, 1), skin = clamp((p - 0.58) / 0.2, 0, 1);
@@ -359,15 +376,14 @@ export function createTower(canvas, { small, still }) {
     glassU.uGlow.value = pal.glow * 0.95;
     glassU.uLitTo.value = step(0.76, 0.95, p) * (FLOORS + 1) - 1;
 
-    const land = step(0.06, 0.2, p);
+    const land = step(0.115, 0.2, p), grow = 0.3 + 0.7 * land; // starts once the camera is above ground
+    if (land !== landed) { landed = land; api.onLand?.(land); }
     surroundings.visible = land > 0;
-    ground.material.opacity = land;
     ground.material.color.copy(pal.ground);
     cityMat.color.copy(pal.city);
     cityU.uNightC.value = night;
-    city.scale.y = Math.max(0.001, land);
-    cityLights.scale.y = land;
-    cityLights.material.opacity = pal.glow * land * 0.8;
+    city.scale.y = cityLights.scale.y = grow;
+    cityLights.material.opacity = pal.glow * 0.8;
     sky.intensity = pal.sky;
     sun.intensity = pal.sun;
     scene.fog.color.copy(pal.bg);
@@ -417,10 +433,10 @@ export function createTower(canvas, { small, still }) {
     beacon.scale.setScalar(3.2);
 
     // Camera: exactly the logo's own viewpoint first, then a walk around the site
-    const walk = step(0.03, 0.2, p), sway = still ? 0 : 1;
+    const walk = step(0.03, 0.2, p), climb = step(0.02, 0.115, p), sway = still ? 0 : 1;
     const turn = lerp(LOGO_TURN, -0.5, walk) + Math.sin(clamp((p - 0.2) / 0.62, 0, 1) * Math.PI) * 1.15
       + ease.x * 0.16 * sway + (1 - step(0, 1, gather)) * -1.6;
-    const tilt = lerp(LOGO_TILT, lerp(0.19, 0.13, step(0.5, 0.9, p)), walk) - ease.y * 0.08 * sway;
+    const tilt = lerp(LOGO_TILT, lerp(0.19, 0.13, step(0.5, 0.9, p)), climb) - ease.y * 0.08 * sway;
     const fov = lerp(9, 26, walk), aspect = vw / vh;
     const view = lerp(Math.max(small ? 13.5 : 11.5, 8.4 / aspect), (aspect > 1 ? lerp(28, 26, step(0.6, 0.95, p)) : 34), walk);
     const dist = view / 2 / Math.tan((fov * Math.PI) / 360);
@@ -429,14 +445,14 @@ export function createTower(canvas, { small, still }) {
     camera.near = Math.max(1, dist - 60);
     camera.far = dist + 160;
     camera.position.set(Math.sin(turn) * Math.cos(tilt) * dist, ty + Math.sin(tilt) * dist, Math.cos(turn) * Math.cos(tilt) * dist);
-    camera.position.y = lerp(camera.position.y, Math.max(0.6, camera.position.y), walk);
+    camera.position.y = lerp(camera.position.y, Math.max(0.6, camera.position.y), climb);
     camera.lookAt(0, ty, 0);
     const shiftX = aspect > 1 ? lerp(-0.25, -0.2, walk) : 0, shiftY = aspect > 1 ? 0 : 0.17;
     camera.setViewOffset(vw, vh, shiftX * vw, shiftY * vh, vw, vh);
     camera.updateProjectionMatrix();
     scene.fog.near = dist + 14;
     scene.fog.far = dist + 95;
-    nature.update({ t, land, n: night, camera, fog: scene.fog });
+    nature.update({ t, shown: land > 0, grow, n: night, camera, fog: scene.fog });
     trails.update({ t, night, alpha: Math.max(solidMark * step(0.9, 1, gather), step(0.8, 0.92, p)) * (still ? 0 : 1), x: lerp(3.6, 4.1, open), height: lerp(H + 2.4, TOP + 3, open), base: lerp(-0.7, 0, open) });
 
     // Floor tag: the floor being built, or the floor under the pointer
@@ -454,6 +470,15 @@ export function createTower(canvas, { small, still }) {
       api.onTag?.(floor, ((tagAt.x + 1) / 2) * vw, ((1 - tagAt.y) / 2) * vh);
     } else api.onTag?.(-1);
 
+    renderer.clear();
+    if (land > 0 && land < 1) {
+      camera.layers.set(CITY);
+      renderer.render(scene, camera);
+      dim.material.uniforms.uKeep.value = land;
+      renderer.render(dimScene, camera2d);
+      camera.layers.set(0);
+      renderer.shadowMap.needsUpdate = true; // the next full picture needs shadows from both halves
+    } else camera.layers.enableAll();
     renderer.render(scene, camera);
   }
 
