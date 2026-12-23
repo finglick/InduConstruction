@@ -34,11 +34,15 @@ button { cursor: pointer; }
 .top nav { display: flex; gap: 26px; }
 .top nav a { text-decoration: none; font-weight: 560; padding: 10px 0; background: linear-gradient(var(--red), var(--red)) 0 calc(100% - 6px) / 0 3px no-repeat; transition: background-size .3s; }
 .top nav a:hover { background-size: 100% 3px; }
-.daynight { display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; font-weight: 560; padding: 0; }
-.daynight i { width: 46px; height: 24px; background: var(--deep); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); position: relative; }
-.daynight i::after { content: ''; position: absolute; top: 4px; left: 5px; width: 18px; height: 16px; background: #fff; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); transition: translate .35s cubic-bezier(.3, 1.4, .5, 1); }
-[data-theme=dark] .daynight i::after { translate: 18px 0; }
-[data-theme=dark] .daynight span:first-child, [data-theme=light] .daynight span:last-child { color: var(--soft); font-weight: 400; }
+.daynight { width: 44px; height: 44px; padding: 7px; border: 0; background: none; }
+.daynight svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.daynight .orb { fill: currentColor; transform-origin: center; transition: scale .5s cubic-bezier(.3, 1.4, .5, 1); }
+.daynight .bite { transition: translate .5s cubic-bezier(.4, 0, .2, 1); }
+.daynight .rays { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transform-origin: center; transition: rotate .6s, scale .5s, opacity .3s; }
+.daynight:hover { color: var(--link); }
+[data-theme=light] .orb { scale: .6; }
+[data-theme=light] .bite { translate: 16px -16px; }
+[data-theme=dark] .rays { opacity: 0; scale: .4; rotate: 60deg; }
 .burger { display: none; min-height: 44px; border: 0; background: none; font-weight: 640; padding: 0; }
 
 /* Buttons share the logo's slanted cut */
@@ -54,14 +58,16 @@ button { cursor: pointer; }
 .rise { height: 620vh; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 /* Real Mumbai behind the mark, giving way to the 3D city on scroll */
-.backdrop { position: absolute; inset: 0; opacity: var(--back, 1); }
-.backdrop video, .backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .9s; }
-.backdrop img { object-position: 60% 60%; animation: drift 24s ease-in-out infinite alternate; }
-@keyframes drift { to { scale: 1.09; } }
-.backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(78deg, var(--bg) 8%, color-mix(in srgb, var(--bg) 72%, transparent) 42%, color-mix(in srgb, var(--bg) 12%, transparent) 75%), linear-gradient(0deg, var(--bg), transparent 30%), linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, transparent), transparent 18%); }
+.backdrop { position: absolute; inset: 0; isolation: isolate; overflow: hidden; opacity: var(--back, 1); }
+.backdrop video { position: absolute; left: -24px; top: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; translate: var(--panx, 0) var(--pany, 0); transition: opacity .9s; }
+.byday { object-position: 70% 50%; }
+.bynight { filter: brightness(1.45) saturate(1.1); }
+/* A tint over the film, which opens around the pointer. The gradient above it keeps the words readable. */
+.backdrop::before { content: ''; position: absolute; z-index: 1; inset: 0; background: rgb(3 16 48 / .42); mask: radial-gradient(circle clamp(200px, 26vw, 420px) at var(--fx, 70%) var(--fy, 40%), rgb(0 0 0 / calc(1 - var(--lit, 0))), #000); }
+.backdrop::after { content: ''; position: absolute; z-index: 1; inset: 0; background: radial-gradient(ellipse 62% 66% at 8% 88%, color-mix(in srgb, var(--bg) 92%, transparent) 30%, transparent), linear-gradient(0deg, var(--bg), transparent 26%), linear-gradient(180deg, color-mix(in srgb, var(--bg) 80%, transparent), transparent 18%); }
 [data-theme=light] .bynight, [data-theme=dark] .byday { opacity: 0; }
-[data-theme=light] .backdrop::after { background: linear-gradient(80deg, var(--bg) 14%, rgb(255 255 255 / .8) 34%, transparent 62%), linear-gradient(0deg, var(--bg), transparent 16%), linear-gradient(180deg, rgb(255 255 255 / .85), transparent 22%); }
-.byday { filter: saturate(1.08) contrast(1.08) brightness(1.04); }
+[data-theme=light] .backdrop::before { background: rgb(214 228 250 / .38); }
+[data-theme=light] .backdrop::after { background: radial-gradient(ellipse 66% 74% at 8% 88%, rgb(255 255 255 / .96) 45%, transparent), linear-gradient(0deg, var(--bg), transparent 16%), linear-gradient(180deg, rgb(255 255 255 / .9), transparent 22%); }
 .still .backdrop { display: none; }
 #tower { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .fallback { position: absolute; right: 10%; top: 22%; width: min(38vw, 56vh); }
@@ -143,14 +149,13 @@ dd { font-weight: 620; line-height: 1.35; }
 .gate video { width: 100%; height: 100%; object-fit: cover; display: block; scale: calc(1.25 - .25 * var(--o)); }
 .gate::after { content: ''; position: absolute; inset: 0; background: linear-gradient(20deg, rgb(0 20 70 / .88), rgb(0 36 132 / .25) 50%, transparent 70%); opacity: var(--o); }
 .gate::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--red); opacity: calc(1 - var(--o) * 3.2); }
-.filmtext { position: absolute; left: var(--gut); right: var(--gut); bottom: calc(clamp(40px, 9vh, 90px) + 64px); max-width: 60rem; }
+.filmtext { position: absolute; left: var(--gut); right: var(--gut); bottom: clamp(56px, 11vh, 110px); max-width: 60rem; }
 .gate .filmtext { color: #fff; z-index: 2; }
 .filmtext h2 { font-size: clamp(2.4rem, 6vw, 6.4rem); }
 .filmtext p { margin-top: 16px; }
-.pause { position: absolute; z-index: 2; left: var(--gut); bottom: clamp(40px, 9vh, 90px); min-height: 44px; padding: 8px 22px; border: 0; background: var(--deep); color: #fff; font-weight: 620; }
-.pause:hover { background: var(--red); }
-.pause.quiet { left: auto; right: var(--gut); bottom: 28px; opacity: var(--back); visibility: hidden; }
-[data-theme=dark] .intro.on ~ .quiet { visibility: visible; }
+/* Films have no visible control. Keyboard users still get a pause button when they tab to it. */
+.pause { position: absolute; z-index: 2; left: var(--gut); bottom: 24px; min-height: 44px; padding: 8px 22px; border: 0; background: var(--deep); color: #fff; font-weight: 620; }
+.pause:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .still .pause { display: none; }
 .still .film { height: auto; }
 
@@ -262,7 +267,6 @@ footer a { flex: none; padding: 10px 0; }
   .logo { padding: 6px 9px; }
   .logo img { height: 32px; }
   .burger { display: block; }
-  .daynight span { display: none; }
   .top nav { position: absolute; inset: 100% 0 auto; display: none; flex-direction: column; gap: 0; background: var(--bg); padding: 8px var(--gut) 20px; border-bottom: 3px solid var(--red); }
   .top nav.open { display: flex; }
   .top nav a { padding: 13px 0; font-size: 1.25rem; }
@@ -274,7 +278,6 @@ footer a { flex: none; padding: 10px 0; }
   .note p { font-size: 1.05rem; margin-top: 10px; }
   .note::before { inset: -60px calc(var(--gut) * -1) -40px; background: linear-gradient(transparent, var(--bg) 80px); mask: none; opacity: .92; }
   .backdrop::after, [data-theme=light] .backdrop::after { background: linear-gradient(0deg, var(--bg) 34%, color-mix(in srgb, var(--bg) 25%, transparent) 62%, transparent); }
-  .pause.quiet { bottom: auto; top: 76px; min-height: 44px; padding: 6px 14px; }
   .buildhead { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .tiles { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 460px 360px 420px; }
   .tile.big { grid-row: auto; }

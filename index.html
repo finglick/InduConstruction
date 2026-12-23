@@ -27,7 +27,11 @@
     <a href="#contact">Contact</a>
   </nav>
   <button class="daynight" type="button" data-theme-switch aria-pressed="true" aria-label="Night view">
-    <span>Day</span><i aria-hidden="true"></i><span>Night</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5" fill="#000"/></mask>
+      <circle class="orb" cx="12" cy="12" r="8.5" mask="url(#bite)"/>
+      <path class="rays" d="M12 .8V4M12 20v3.2M.8 12H4M20 12h3.2M4.1 4.1l2.2 2.2M17.7 17.7l2.2 2.2M4.1 19.9l2.2-2.2M17.7 6.3l2.2-2.2"/>
+    </svg>
   </button>
   <button class="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
 </header>
@@ -36,8 +40,8 @@
 <section class="rise" id="top">
   <div class="stage">
     <div class="backdrop" aria-hidden="true">
-      <video class="bynight" src="assets/mumbai-dusk.mp4" poster="assets/mumbai-dusk.jpg" muted loop playsinline preload="none"></video>
-      <img class="byday" src="assets/mumbai-day.webp" alt="">
+      <video class="bynight" src="assets/hero-night.mp4" poster="assets/hero-night.jpg" muted loop playsinline preload="none"></video>
+      <video class="byday" src="assets/hero-day.mp4" poster="assets/hero-day.jpg" muted loop playsinline preload="none"></video>
     </div>
     <canvas id="tower" role="img" aria-label="A 3D model: the Indu mark turns into a 35-floor glass tower as you scroll"></canvas>
     <img class="fallback" src="assets/mark.svg" alt="" hidden>

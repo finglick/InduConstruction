@@ -2,6 +2,7 @@ import { createTower } from './tower.js';
 import { createModel, PROJECTS } from './projects.js';
 import { createDots, createMap } from './drawings.js';
 import { createTrail } from './trail.js';
+import { createFilm } from './film.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
@@ -44,12 +45,13 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); 
 // ---- Scroll
 const rise = $('.rise'), stage = $('.stage'), mapBox = $('.map'), notes = $$('[data-from]'), film = $('.film'), process = $('.process'), reel = $('.reel');
 const through = (el) => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
-let queued = false;
+let queued = false, opening = true; // opening: the first film is still in view
 function onScroll() {
   queued = false;
   const p = still ? 1 : through(rise);
   tower?.setProgress(p);
   if (!still) notes.forEach((n) => { const on = p >= +n.dataset.from && p < +n.dataset.to; n.classList.toggle('on', on); n.inert = !on; });
+  if (opening !== p < 0.13) { opening = !opening; sync(); }
   map.setProgress(still ? 1 : through(mapBox));
   const r = film.getBoundingClientRect(), open = still ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.35 - r.top) / (r.height - innerHeight * 1.15)));
   film.style.setProperty('--o', open * open * (3 - 2 * open));
@@ -133,12 +135,14 @@ $$('.panels article').forEach((a) => seen.observe(a));
 const films = $$('video'), pauses = $$('.pause'), showing = new Set();
 let wanted = !still;
 const sync = () => {
-  films.forEach((f) => { if (wanted && showing.has(f) && !(f.className === 'bynight' && root.dataset.theme === 'light')) f.play().catch(() => {}); else f.pause(); });
+  films.forEach((f) => { if (wanted && showing.has(f) && (!f.closest('.backdrop') || (opening && f.className === (root.dataset.theme === 'dark' ? 'bynight' : 'byday')))) f.play().catch(() => {}); else f.pause(); });
   pauses.forEach((b) => { b.textContent = wanted ? 'Pause film' : 'Play film'; });
 };
 const cinema = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? showing.add(e.target) : showing.delete(e.target))); sync(); }, { rootMargin: '25% 0px' });
 films.forEach((f) => cinema.observe(f));
 pauses.forEach((b) => b.addEventListener('click', () => { wanted = !wanted; sync(); }));
+addEventListener('pointerdown', () => sync(), { once: true }); // some browsers wait for a first touch
+if (!still) createFilm(stage, $$('.backdrop video'));
 
 // ---- Client names on a slow belt, listed twice so it loops without a gap
 const names = [...new Set(PROJECTS.map((p) => p.partner))].map((n) => `<li>${n}</li>`).join('');
