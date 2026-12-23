@@ -33,7 +33,7 @@ button { cursor: pointer; }
 .logo img { height: 42px; width: auto; }
 .top nav { display: flex; gap: 26px; }
 .top nav a { text-decoration: none; font-weight: 560; padding: 10px 0; background: linear-gradient(var(--red), var(--red)) 0 calc(100% - 6px) / 0 3px no-repeat; transition: background-size .3s; }
-.top nav a:hover { background-size: 100% 3px; }
+.top nav a:hover, .top nav a[aria-current] { background-size: 100% 3px; }
 .daynight { width: 44px; height: 44px; padding: 7px; border: 0; background: none; }
 .daynight svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .daynight .orb { fill: currentColor; transform-origin: center; transition: scale .5s cubic-bezier(.3, 1.4, .5, 1); }
@@ -53,6 +53,20 @@ button { cursor: pointer; }
 [data-theme=dark] .btn::after { background: var(--blue); }
 .btn span { position: relative; z-index: 1; }
 .btn.line::before { background: var(--deep); }
+
+/* WhatsApp, in its own green */
+.wa::before { background: #25d366; }
+.btn.wa { color: #04231a; }
+.btn.wa::after, [data-theme=dark] .btn.wa::after { background: #5fe892; }
+.wa span { display: flex; align-items: center; gap: 12px; }
+.wa svg { width: 26px; height: 26px; fill: currentColor; }
+.chat { position: fixed; right: clamp(16px, 2.4vw, 36px); bottom: clamp(16px, 2.4vw, 32px); z-index: 16; display: flex; align-items: center; height: 62px; border-radius: 31px; background: #25d366; color: #04231a; font-weight: 660; text-decoration: none; box-shadow: 0 6px 22px rgb(0 20 70 / .32); transition: translate .45s cubic-bezier(.3, 1.2, .5, 1), visibility .45s; }
+.chat svg { flex: none; width: 34px; height: 34px; margin: 14px; fill: #fff; }
+.chat span { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .4s cubic-bezier(.4, 0, .2, 1), padding .4s; }
+.chat:is(:hover, :focus-visible) span { max-width: 190px; padding-right: 24px; }
+.chat:is(.away, .wait) { translate: 0 120px; visibility: hidden; }
+.tap { display: none; }
+@media (hover: none) { .tap { display: inline; } .point { display: none; } }
 
 /* Opening: the tower */
 .rise { height: 620vh; }
@@ -95,11 +109,11 @@ button { cursor: pointer; }
 .tile { position: relative; overflow: hidden; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 28px 30px; background: var(--shadow); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s ease-out; }
 .tile.big { grid-row: span 2; }
 .tile > * { position: relative; }
-.tile:not(.big) .pic::after { background: linear-gradient(0deg, rgb(0 16 60 / .96) 20%, rgb(0 24 90 / .7) 60%, transparent); }
+.tile:not(.big) .pic::after { background: linear-gradient(0deg, rgb(0 16 60 / .92) 12%, rgb(0 24 90 / .5) 56%, transparent 86%); }
 .pic { position: absolute !important; inset: 0; }
-.pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: scale 1.2s cubic-bezier(.2, .6, .2, 1); }
+.pic img { filter: brightness(1.1) saturate(1.15); width: 100%; height: 100%; object-fit: cover; display: block; transition: scale 1.2s cubic-bezier(.2, .6, .2, 1); }
 .tile:hover img { scale: 1.06; }
-.pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(0 16 60 / .94), rgb(0 24 90 / .5) 45%, transparent 75%); }
+.pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(0 16 60 / .92), rgb(0 24 90 / .36) 38%, transparent 62%); }
 /* A lit edge that follows the pointer */
 .tile::after { content: ''; position: absolute; inset: 0; padding: 3px; background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 50%), #bcd3ff, #4f8dff 40%, transparent); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; transition: opacity .3s; pointer-events: none; }
 .tile:hover::after { opacity: 1; }
@@ -314,7 +328,9 @@ footer .credit a { text-decoration: underline; text-underline-offset: 4px; }
   .panels .shot { inset: 0 0 38%; }
   .film { height: 210vh; }
   .legs > div { width: auto; justify-content: flex-end; padding-bottom: 9vh; }
-  .legs > div > * { background: var(--bg2); }
+  #map { z-index: 1; pointer-events: none; }
+  .chat { height: 56px; }
+  .chat svg { width: 32px; height: 32px; margin: 12px; }
   .contact { grid-template-columns: minmax(0, 1fr); }
   footer { flex-direction: column; align-items: flex-start; }
 }

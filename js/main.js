@@ -179,6 +179,17 @@ if (mouse && !still) $$('.tile').forEach((t) => {
   t.addEventListener('pointerleave', () => { t.style.cssText = ''; });
 });
 
+// ---- The menu marks the section in view, and the chat button steps aside for the enquiry form
+const links = $$('.top nav a');
+const here = new IntersectionObserver((es) => es.forEach((e) => {
+  const link = links.find((a) => a.hash === '#' + e.target.id);
+  if (e.isIntersecting) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+}), { rootMargin: '-45% 0px -54% 0px' });
+links.forEach((a) => here.observe($(a.hash)));
+const chat = $('.chat');
+new IntersectionObserver(([e]) => chat.classList.toggle('away', e.isIntersecting)).observe($('#contact'));
+if (small && !still) new IntersectionObserver(([e]) => chat.classList.toggle('wait', e.isIntersecting)).observe(rise);
+
 // ---- Light follows the pointer
 if (mouse && !still) createLight($('#light'));
 
@@ -208,7 +219,7 @@ function compose() {
   const text = `Hello Indu Construction${name ? `, this is ${name}` : ''}. I would like to discuss ${thing}${where ? ` in ${where}` : ''}.`;
   $('#bubble').textContent = text;
   // No number yet: WhatsApp asks who to send it to. Add the firm's number after wa.me/ at launch.
-  $('#send').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  $$('[data-chat]').forEach((a) => { a.href = 'https://wa.me/?text=' + encodeURIComponent(text); });
 }
 $('#enquiry').addEventListener('input', compose);
 $('#enquiry').addEventListener('submit', (e) => e.preventDefault());

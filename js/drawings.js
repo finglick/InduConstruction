@@ -81,15 +81,23 @@ export function createMap(canvas, { still }) {
     g.clearRect(0, 0, w, h);
     const css = getComputedStyle(canvas), ink = css.getPropertyValue('--ink'), blue = css.getPropertyValue('--link');
     g.fillStyle = css.getPropertyValue('--landdot');
-    const r = scale * 0.25;
+    const r = scale * 0.25, end = h * 0.56;
+    if (narrow) { // on phones the words pass behind the map, so they never cross the route
+      const back = getComputedStyle(canvas.closest('section')).backgroundColor, fade = g.createLinearGradient(0, end - 70, 0, end), dots = g.fillStyle;
+      fade.addColorStop(0, back);
+      fade.addColorStop(1, back.replace('rgb(', 'rgba(').replace(')', ', 0)'));
+      g.fillStyle = fade;
+      g.fillRect(0, 0, w, end);
+      g.fillStyle = dots;
+    }
     for (const [x, y] of land) { // quieter behind the text
-      g.globalAlpha = narrow ? 1 : 0.22 + 0.78 * clamp((x / w - 0.3) / 0.12);
+      g.globalAlpha = narrow ? clamp((end - y) / 90) : 0.22 + 0.78 * clamp((x / w - 0.3) / 0.12);
       g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
     }
     g.globalAlpha = 1;
 
     // Gulf stops during the second passage, the flight home during the third
-    const seg = [0, clamp((p - 0.3) / 0.14), clamp((p - 0.44) / 0.14), clamp((p - 0.62) / 0.26)];
+    const seg = [0, clamp((p - 0.2) / 0.14), clamp((p - 0.34) / 0.14), clamp((p - 0.62) / 0.26)];
     g.lineWidth = 3; g.strokeStyle = blue; g.lineCap = 'round';
     STOPS.forEach((s, i) => {
       if (!i || !seg[i]) return;
@@ -99,7 +107,7 @@ export function createMap(canvas, { still }) {
       for (let t = 0; t <= seg[i] + 1e-6; t += 0.02) g.lineTo((1 - t) ** 2 * ax + 2 * (1 - t) * t * cx + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * cy + t * t * by);
       g.stroke();
     });
-    const shown = [clamp((p - 0.16) / 0.1), seg[1], seg[2], seg[3]];
+    const shown = [1, seg[1], seg[2], seg[3]];
     g.font = `650 ${narrow ? 14 : 17}px Archivo, sans-serif`;
     STOPS.forEach((s, i) => {
       const k = clamp(shown[i] * 4 - 3), x = X(s.lon), y = Y(s.lat), home = i === 3;
@@ -110,6 +118,14 @@ export function createMap(canvas, { still }) {
         const u = narrow ? 9 : 14, d = (1 - k) * 60;
         g.beginPath(); g.moveTo(x - u, y - u * 1.1 - d); g.lineTo(x + u, y - u * 2.6 - d); g.lineTo(x + u, y - u * 0.2 - d); g.lineTo(x - u, y + u * 1.3 - d); g.fill();
       } else { g.beginPath(); g.arc(x, y, narrow ? 5 : 7, 0, 6.2832); g.fill(); }
+      if (!still && !(shown[i + 1] > 0)) { // a ring spreads from the latest stop
+        const u = (performance.now() / 1900) % 1;
+        g.globalAlpha = k * (1 - u);
+        g.lineWidth = 2;
+        g.strokeStyle = home ? '#cc0000' : blue;
+        g.beginPath(); g.arc(x, home ? y - (narrow ? 6 : 9) : y, 8 + u * (narrow ? 22 : 40), 0, 6.2832); g.stroke();
+        g.globalAlpha = k;
+      }
       g.fillStyle = ink;
       if (i === 1 || (narrow && i === 0)) { g.textAlign = 'center'; g.fillText(i ? s.name : 'UAE', x, y + (narrow ? 24 : 30)); }
       else { g.textAlign = i === 0 ? 'left' : 'right'; g.fillText(s.name, x + (i === 0 ? 14 : home ? -24 : -14), y + 6); }

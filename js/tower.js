@@ -114,14 +114,23 @@ export function createTower(canvas, { small, still }) {
   const glassGeo = new THREE.BoxGeometry(0.94, FLOOR_H - 0.09, 0.03);
   glassGeo.setAttribute('aFloor', new THREE.InstancedBufferAttribute(new Float32Array(wins.map((w) => w.f)), 1));
   glassGeo.setAttribute('aLit', new THREE.InstancedBufferAttribute(new Float32Array(wins.map(() => (Math.random() < 0.5 ? 0.35 + Math.random() * 0.65 : 0.03))), 1));
-  const glassU = { uGlow: { value: 0 }, uLitTo: { value: 0 }, uHover: { value: -9 } };
+  glassGeo.setAttribute('aTone', new THREE.InstancedBufferAttribute(new Float32Array(wins.map(() => Math.random())), 1));
+  const glassU = { uDay: { value: 0 }, uGlow: { value: 0 }, uLitTo: { value: 0 }, uHover: { value: -9 } };
   const glassMat = new THREE.MeshStandardMaterial({ metalness: 0.75, roughness: 0.16, envMap: skyReflection(renderer) });
   glassMat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, glassU);
-    s.vertexShader = 'attribute float aFloor, aLit; varying float vFloor, vLit;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloor = aFloor; vLit = aLit;');
-    s.fragmentShader = 'uniform float uGlow, uLitTo, uHover; varying float vFloor, vLit;\n' +
-      s.fragmentShader.replace('#include <emissivemap_fragment>', `
+    s.vertexShader = 'attribute float aFloor, aLit, aTone; varying float vFloor, vLit, vTone; varying vec3 vAt;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloor = aFloor; vLit = aLit; vTone = aTone; vAt = (instanceMatrix * vec4(position, 1.)).xyz;');
+    s.fragmentShader = 'uniform float uGlow, uLitTo, uHover, uDay; varying float vFloor, vLit, vTone; varying vec3 vAt;\n' +
+      s.fragmentShader.replace('#include <color_fragment>', `
+        // By day each pane catches the sky a little differently, with cloud across the whole face
+        float bank = sin(vAt.y * .62 + vAt.x * .9 + sin(vAt.x * 1.7 - vAt.z + vAt.y * .23) * 1.5) * .5 + .5;
+        vec3 pane = mix(vec3(.16, .3, .5), vec3(.5, .7, .92), clamp(vAt.y / ${TOP.toFixed(1)} * .7 + (vTone - .5) * .5, 0., 1.));
+        pane = mix(pane, vec3(.95, .98, 1.), smoothstep(.55, 1., bank) * .75);
+        diffuseColor.rgb = mix(diffuseColor.rgb, pane, uDay);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(normal + vec3(vTone - .5, fract(vTone * 17.) - .5, 0.) * .09);`)
+      .replace('#include <emissivemap_fragment>', `
         totalEmissiveRadiance += vec3(1.0, .82, .56) * vLit * uGlow * step(vFloor, uLitTo);
         totalEmissiveRadiance += vec3(.1, .32, 1.0) * (1.0 - smoothstep(.3, .6, abs(vFloor - uHover)));`);
   };
@@ -373,6 +382,7 @@ export function createTower(canvas, { small, still }) {
     concrete.color.copy(pal.slab);
     glassMat.color.copy(pal.glass);
     glassMat.envMapIntensity = pal.env * 1.5;
+    glassU.uDay.value = 1 - night;
     glassU.uGlow.value = pal.glow * 0.95;
     glassU.uLitTo.value = step(0.76, 0.95, p) * (FLOORS + 1) - 1;
 
