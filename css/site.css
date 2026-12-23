@@ -156,7 +156,9 @@ dd { font-weight: 620; line-height: 1.35; }
 .pause:hover { background: var(--red); }
 .pause.quiet { left: auto; right: var(--gut); bottom: 28px; opacity: var(--back); visibility: hidden; }
 [data-theme=dark] .intro.on ~ .quiet { visibility: visible; }
-.still .pause { display: none; }
+.stock { position: absolute; right: var(--gut); bottom: 84px; font-size: 15px; color: var(--ink); background: color-mix(in srgb, var(--bg) 78%, transparent); padding: 3px 10px; opacity: var(--back); }
+[data-theme=light] .stock { bottom: 28px; }
+.still .pause, .still .stock { display: none; }
 .still .film { height: auto; }
 
 /* From ground to handover: the reel runs sideways as the page scrolls */
@@ -177,6 +179,8 @@ dd { font-weight: 620; line-height: 1.35; }
 .still .pin { position: static; height: 760px; }
 .still .reel { overflow-x: auto; }
 .still .track { display: none; }
+
+.process .credit { padding: 0 var(--gut); }
 
 /* Client names */
 .clients { padding: 0 0 clamp(72px, 11vh, 130px); }
@@ -281,6 +285,7 @@ footer a { flex: none; padding: 10px 0; }
   .note p { font-size: 1.05rem; margin-top: 10px; }
   .note::before { inset: -60px calc(var(--gut) * -1) -40px; background: linear-gradient(transparent, var(--bg) 80px); mask: none; opacity: .92; }
   .backdrop::after { background: linear-gradient(0deg, var(--bg) 34%, color-mix(in srgb, var(--bg) 25%, transparent) 62%, transparent); }
+  .stock, [data-theme=light] .stock { bottom: 28px; max-width: 150px; padding: 0; background: none; text-align: right; font-size: 13px; line-height: 1.35; }
   .pause.quiet { bottom: auto; top: 76px; min-height: 44px; padding: 6px 14px; }
   .buildhead { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .tiles { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 460px 360px 420px; }
