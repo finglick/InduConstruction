@@ -1,5 +1,6 @@
 // The hero scene: particles gather into the Indu mark, then the mark becomes a tower as you scroll.
 import * as THREE from '../vendor/three.module.min.js';
+import { createNature, createTrails } from './nature.js';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 const step = (a, b, x) => smoothstep(x, a, b);
@@ -24,8 +25,8 @@ const PANELS = [
 const RED = 5;
 
 const THEMES = {
-  light: { bg: 0xffffff, ground: 0xe8edf5, city: 0xd9e2f1, slab: 0xc4cfe2, line: 0x3c6cd8, glass: 0x7fa6ea, dust: 0x3c6cd8, sun: 2.1, sky: 1.75, env: 1.0, glow: 0 },
-  dark: { bg: 0x071a3d, ground: 0x081e4a, city: 0x0c2656, slab: 0x9fb4d8, line: 0x7fa8f5, glass: 0x1b3f8c, dust: 0x8fb4ff, sun: 1.5, sky: 1.5, env: 0.55, glow: 1 },
+  light: { bg: 0xcfe2f7, skyTop: 0x2f7ad9, sea: 0x1f6f9e, hill: 0x6f9a7c, leaf: 0x6f9d45, bark: 0x7a5f48, lawn: 0x8fb45f, road: 0x8d97a8, ground: 0xd9dde3, city: 0xffffff, slab: 0xc4cfe2, line: 0x3c6cd8, glass: 0x7fa6ea, dust: 0x3c6cd8, sun: 2.1, sky: 1.75, env: 1.0, glow: 0 },
+  dark: { bg: 0x14284f, skyTop: 0x030b20, sea: 0x04122e, hill: 0x0c2142, leaf: 0x1d4a40, bark: 0x1a2744, lawn: 0x123a3a, road: 0x0a1630, ground: 0x142b55, city: 0x31476f, slab: 0x9fb4d8, line: 0x7fa8f5, glass: 0x1b3f8c, dust: 0x8fb4ff, sun: 1.5, sky: 1.5, env: 0.55, glow: 1 },
 };
 
 export function createTower(canvas, { small, still }) {
@@ -130,7 +131,35 @@ export function createTower(canvas, { small, still }) {
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
   ground.receiveShadow = true;
-  const cityMat = new THREE.MeshStandardMaterial({ roughness: 0.9 });
+  const siteU = { uLawn: { value: pal.lawn }, uRoad: { value: pal.road } };
+  ground.material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, siteU);
+    s.vertexShader = 'varying vec2 vXZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = (modelMatrix * vec4(position, 1.)).xz;');
+    s.fragmentShader = 'uniform vec3 uLawn, uRoad; varying vec2 vXZ;\n' + s.fragmentShader.replace('#include <color_fragment>', `
+      vec2 g = abs(mod(vXZ, 3.) - 1.5);
+      float r = length(vXZ), street = 1. - smoothstep(.34, .38, min(g.x, g.y));
+      float dash = (1. - smoothstep(.012, .03, min(g.x, g.y))) * step(.5, fract((g.x < g.y ? vXZ.y : vXZ.x) * 1.6));
+      vec3 town = mix(mix(diffuseColor.rgb, uLawn, .35), uRoad, street) + dash * street * .25;
+      vec3 garden = mix(uLawn, diffuseColor.rgb, max(1. - smoothstep(4.1, 4.2, r), 1. - smoothstep(.55, .62, abs(vXZ.x))* 1.)); // paved court and approach
+      diffuseColor.rgb = mix(garden, town, smoothstep(10.4, 10.6, r));`);
+  };
+  // Windows are painted by position, so every block gets storeys at the same scale
+  const cityU = { uNightC: { value: 1 } };
+  const cityMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  cityMat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, cityU);
+    s.vertexShader = 'varying vec3 vW, vNo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (instanceMatrix * vec4(position, 1.)).xyz; vNo = normal;');
+    s.fragmentShader = `uniform float uNightC; varying vec3 vW, vNo;
+      float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n` +
+      s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 cell = vec2(abs(vNo.x) > .5 ? vW.z : vW.x, vW.y) / vec2(.2, .24), f = abs(fract(cell) - .5);
+        float side = 1. - step(.5, abs(vNo.y)), win = side * (1. - smoothstep(.26, .32, f.x)) * (1. - smoothstep(.24, .3, f.y));
+        win *= 1. - smoothstep(.35, .9, max(fwidth(cell.x), fwidth(cell.y)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .36, .52) * mix(1., .25, uNightC), win * .8);`)
+      .replace('#include <emissivemap_fragment>', `
+        float lit = step(.62, h21(floor(cell) + floor(vW.xz * 2.) * 0.));
+        totalEmissiveRadiance += vec3(1., .74, .42) * win * lit * uNightC * .85;`);
+  };
   const N = small ? 260 : 520;
   const city = new THREE.InstancedMesh(unit, cityMat, N);
   city.frustumCulled = false;
@@ -141,11 +170,12 @@ export function createTower(canvas, { small, still }) {
     const a = Math.random() * Math.PI * 2, r = 9 + Math.pow(Math.random(), 0.8) * 58;
     // Keep streets by snapping blocks to a grid
     const x = Math.round((Math.cos(a) * r) / 3) * 3, z = Math.round((Math.sin(a) * r) / 3) * 3;
-    const near = Math.hypot(x, z) < 11;
-    const h = near ? 0.001 : 0.5 + Math.pow(Math.random(), 3) * (r > 26 ? 8 : 1.4);
+    const near = Math.hypot(x, z) < 11.5 || z < -28; // garden and bay stay clear
+    const h = near ? 0.001 : 0.5 + Math.pow(Math.random(), 3) * (r > 26 ? 9 : 1.6);
     const w = 1.5 + Math.random() * 0.9, d = 1.5 + Math.random() * 0.9;
-    city.setMatrixAt(i, m.compose(v.set(x, h / 2, z), q.identity(), sc.set(w, h, d)));
-    if (!near) for (let k = 0; k < 4; k++) {
+    city.setMatrixAt(i, m.compose(v.set(x, h / 2, z), q.identity(), sc.set(near ? 0 : w, h, near ? 0 : d)));
+    city.setColorAt(i, cA.setHSL(0.08 + Math.random() * 0.06, Math.random() * 0.25, 0.72 + Math.random() * 0.25));
+    if (!near) for (let k = 0; k < 1; k++) {
       const s = Math.random() < 0.5;
       lights.push(x + (s ? (Math.random() - 0.5) * w : (w / 2 + 0.03) * Math.sign(Math.random() - 0.5)), Math.random() * h, z + (s ? (d / 2 + 0.03) * Math.sign(Math.random() - 0.5) : (Math.random() - 0.5) * d));
     }
@@ -156,6 +186,8 @@ export function createTower(canvas, { small, still }) {
   const surroundings = new THREE.Group();
   surroundings.add(ground, city, cityLights);
   scene.add(surroundings);
+  const nature = createNature(scene, { small, pal });
+  const trails = createTrails(scene, { small });
 
   // ---- Crane, sunk below ground so it climbs with the frame
   const craneMat = new THREE.LineBasicMaterial({ transparent: true });
@@ -328,6 +360,7 @@ export function createTower(canvas, { small, still }) {
     ground.material.opacity = land;
     ground.material.color.copy(pal.ground);
     cityMat.color.copy(pal.city);
+    cityU.uNightC.value = night;
     city.scale.y = Math.max(0.001, land);
     cityLights.scale.y = land;
     cityLights.material.opacity = pal.glow * land * 0.8;
@@ -382,7 +415,7 @@ export function createTower(canvas, { small, still }) {
     const walk = step(0.03, 0.2, p), sway = still ? 0 : 1;
     const turn = lerp(LOGO_TURN, -0.5, walk) + Math.sin(clamp((p - 0.2) / 0.62, 0, 1) * Math.PI) * 1.15
       + ease.x * 0.16 * sway + (1 - step(0, 1, gather)) * -1.6;
-    const tilt = lerp(LOGO_TILT, lerp(0.17, 0.05, step(0.5, 0.9, p)), walk) - ease.y * 0.08 * sway;
+    const tilt = lerp(LOGO_TILT, lerp(0.19, 0.13, step(0.5, 0.9, p)), walk) - ease.y * 0.08 * sway;
     const fov = lerp(9, 26, walk), aspect = vw / vh;
     const view = lerp(Math.max(small ? 13.5 : 11.5, 8.4 / aspect), (aspect > 1 ? lerp(28, 26, step(0.6, 0.95, p)) : 34), walk);
     const dist = view / 2 / Math.tan((fov * Math.PI) / 360);
@@ -396,8 +429,10 @@ export function createTower(canvas, { small, still }) {
     const shiftX = aspect > 1 ? lerp(-0.25, -0.2, walk) : 0, shiftY = aspect > 1 ? 0 : 0.17;
     camera.setViewOffset(vw, vh, shiftX * vw, shiftY * vh, vw, vh);
     camera.updateProjectionMatrix();
-    scene.fog.near = dist + 6;
-    scene.fog.far = dist + 62;
+    scene.fog.near = dist + 14;
+    scene.fog.far = dist + 95;
+    nature.update({ t, land, n: night, camera, fog: scene.fog });
+    trails.update({ t, night, alpha: Math.max(solidMark * step(0.9, 1, gather), step(0.8, 0.92, p)) * (still ? 0 : 1), x: lerp(3.6, 4.1, open), height: lerp(H + 2.4, TOP + 3, open), base: lerp(-0.7, 0, open) });
 
     // Floor tag: the floor being built, or the floor under the pointer
     let floor = -1;

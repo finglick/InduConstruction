@@ -111,7 +111,7 @@ export function createMap(canvas, { still }) {
         g.beginPath(); g.moveTo(x - u, y - u * 1.1 - d); g.lineTo(x + u, y - u * 2.6 - d); g.lineTo(x + u, y - u * 0.2 - d); g.lineTo(x - u, y + u * 1.3 - d); g.fill();
       } else { g.beginPath(); g.arc(x, y, narrow ? 5 : 7, 0, 6.2832); g.fill(); }
       g.fillStyle = ink;
-      if (narrow && i < 2) { g.textAlign = 'center'; g.fillText(i ? s.name : 'UAE', x, y + 24); }
+      if (i === 1 || (narrow && i === 0)) { g.textAlign = 'center'; g.fillText(i ? s.name : 'UAE', x, y + (narrow ? 24 : 30)); }
       else { g.textAlign = i === 0 ? 'left' : 'right'; g.fillText(s.name, x + (i === 0 ? 14 : home ? -24 : -14), y + 6); }
       g.globalAlpha = 1;
     });
